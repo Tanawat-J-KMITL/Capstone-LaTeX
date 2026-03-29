@@ -1,0 +1,159 @@
+\chapter{LITERATURE REVIEW}
+
+\section{research}
+\subsection{Design and implementation of a connected farm for smart farming system}
+% -------------------------------------------------------------------
+% 2.1.1 Connected Smart Farm System
+% -------------------------------------------------------------------
+
+This research emphasizes the implementation of a smart farm system that can be accessed 
+and managed using APIs and applications. This allows users to control and adjust their 
+farm system in real time from a remote location. In addition, the application also allows 
+users to connect and communicate with each other, opening opportunities to learn from 
+shared experiences and encouraging greater participation in agriculture.
+
+By using IoT gateways connected to a service platform, the farm’s data can be uploaded 
+to a cloud system, which can then be accessed through a web application. Users may then 
+monitor and control their farm’s environmental conditions such as temperature and humidity.
+
+This proposed project adopts a similar concept by using a microcontroller to monitor 
+the farm's conditions and report them to the user using API and a web application. This 
+allows users to remotely adjust their farm conditions, enabling quick responses to maintain 
+optimal growth environments.
+
+\textbf{Advantages:}
+\begin{itemize}
+	\item Real-time monitoring
+	\item Improved environmental control
+\end{itemize}
+
+\textbf{Limitations:}
+\begin{itemize}
+	\item Requires an internet connection at all times
+\end{itemize}
+
+
+
+% -------------------------------------------------------------------
+% 2.1.2 Smart Farming System Using Sensors for Agricultural Automation
+% -------------------------------------------------------------------
+
+\subsection{Smart farming system using sensors for agricultural task automation}
+
+This research introduces the use of sensors to monitor crop health and automate tasks 
+such as irrigation and nutrient control. By using sensors to measure nutrient levels in 
+soil, the system can determine the optimal nutrient requirements to achieve the highest 
+crop yield. The researchers also implemented a smart irrigation system using PLCs and a 
+microcontroller, allowing automated calculation of fertilizer needs based on sensor data.
+
+This research provides valuable insight into how nutrient-level monitoring and automation 
+can be applied to this project, particularly for determining optimal orchid growth conditions. 
+It highlights sensor utilization and implementation methods relevant to this study.
+
+\textbf{Advantages:}
+\begin{itemize}
+	\item Improved crop yield
+\end{itemize}
+
+\textbf{Limitations:}
+\begin{itemize}
+	\item Difficulty obtaining accurate nutrient-level readings
+\end{itemize}
+
+
+
+% -------------------------------------------------------------------
+% 2.1.3 End Effectors in Agricultural Robotic Harvesting Systems
+% -------------------------------------------------------------------
+
+\subsection{End effectors in agricultural robotic harvesting systems}
+
+This research focuses on the design and implementation of end effectors used in robotic 
+harvesting systems. It discusses the types of end effectors and guidelines for designing 
+and optimizing them for agricultural tasks. These insights are beneficial for the end effector 
+development phase of this project.
+
+\textbf{Advantages:}
+\begin{itemize}
+	\item Improvement and optimization of end effectors used in smart farms
+	\item Guidance and recommendations for end effector design
+\end{itemize}
+
+
+
+% -------------------------------------------------------------------
+% 2.1.4 Intelligent Image Analysis for Orchid Viral Disease Recognition
+% -------------------------------------------------------------------
+
+\subsection{Intelligent image analysis for recognizing important orchid viral diseases}
+
+This research emphasizes the importance of orchid disease detection using computer vision 
+(CV) and machine learning (ML) models. A transfer learning model is used to improve 
+classification accuracy, while a U-Net model is applied to remove image noise prior to disease 
+prediction. U-Net is a well-established deep learning architecture used for image segmentation, 
+making it suitable as the first stage in a two-stage disease detection system.
+
+Using CV and ML enables rapid identification of orchid diseases, allowing the system to 
+take prompt action and reduce the risk of disease spread. Additionally, it reduces the 
+dependency on manual inspection, which is time-consuming and prone to human error.
+
+\textbf{Advantages:}
+\begin{itemize}
+	\item Reduced human error
+	\item Faster detection speed
+	\item Reduced disease spread
+\end{itemize}
+
+\textbf{Limitations:}
+\begin{itemize}
+	\item Possible false alarms
+	\item Failure to detect uncommon diseases
+\end{itemize}
+
+
+\clearpage
+\section{Theoretical Background}
+
+\begin{table}[h!]
+	\centering
+	\renewcommand{\arraystretch}{1.3} % better spacing
+	\begin{tabular}{|c|p{5cm}|p{6cm}|}
+		\hline
+		\textbf{Course ID} & \textbf{Course Subject} & \textbf{Skills} \\
+		\hline
+		01416408 & COMPUTER-AIDED MECHANICAL DESIGN & 3D drawings and CAD design \\
+		\hline
+		01416308 & KINEMATICS AND DYNAMICS & Dynamics design of the robot \\
+		\hline
+		01416315 & INDUSTRIAL ELECTRONICS & Power supply and distribution (buck converter) \\
+		\hline
+		01416505 & INTERNET OF THINGS AND SMART ROBOTICS AND AI SYSTEMS & Systems design and IoT device interactions \\
+		\hline
+		01416500 & COMPUTER VISION & Camera for disease / harvest detection \\
+		\hline
+		01416306 & SAFETY AND STANDARDIZATION IN RAI & RTOs for mission critical software (HA), and safety standards for device safety \\
+		\hline
+		01416629 & INFORMATION AND CYBER SECURITY & Device basic securities and hardening, OSI layers, Networking \\
+		\hline
+	\end{tabular}
+	\caption{Relevant Courses and Skills Applied in the Project}
+\end{table}
+
+
+\section{Research Gap}
+
+The existing studies have demonstrated an increase in effectiveness of smart farm technologies through the use of IoT systems, sensors, and robotics. The use of API and service platform has enabled real-time monitoring and remote access control of the farm’s environmental conditions[1], while sensor- based systems help to improve crop yield through smart irrigation systems and nutrient management[2]. Moreover, the integration of robotics in agriculture has enabled applications such as automated harvesting and early stage disease detection[3][4].
+
+However, despite these advances, most of the existing systems only focus on a single part of the system rather than the whole system. Many smart farm researches are limited to environmental monitoring, which still requires human intervention for tasks such as harvesting. Similarly, robotic systems often focus on solving one specific problem including vision based decision making and environmental control. Moveover, the majority of computer vision applications are limited to disease and health detection and are not fully integrated into a fully automated system.
+
+Therefore, a fully automated smart farming system that integrates environmental monitoring, computer vision, and robotics into a single platform can serve as an integrated solution. This study aims to address these problems by developing a platform that utilizes robotics, sensors and computer vision.
+
+
+\section{Summary of Literature Review}
+Cartesian robots, also known as gantry robots, are automation systems that operate using linear motion along orthogonal X, Y, and Z axes. Their structure typically consists of rigid linear rails and belt- or screw-driven mechanisms that constrain movement to straight, independent directions. Technical descriptions in engineering literature emphasize that gantry systems provide high positional accuracy, repeatability, and mechanical stability, making them widely adopted in industrial manufacturing, pick-and-place operations, and laboratory automation. Their modular architecture, scalability, and compatibility with various end-effectors also make them suitable for agricultural applications, particularly in tasks requiring controlled, precise handling of plants.
+
+The reviewed research demonstrates that IoT systems, environmental sensors, and robotics can significantly improve agricultural efficiency and reduce labor dependency. These technologies enable real-time monitoring, automated control, and data-driven decision-making, supporting more consistent and reliable crop management. Additionally, recent studies highlight the integration of robotics to enhance accuracy in plant handling and improve disease detection through advanced sensing and computer-vision-based analysis.
+
+However, the majority of these studies primarily focus on a single part of the system rather than a fully integrated solution. Many smart farming implementations are limited to monitoring and environmental control, while others emphasize robotics or computer vision alone, with only a small number addressing both aspects simultaneously. Moreover, most existing research is oriented toward agricultural crops such as vegetables, grains, or fruits, and does not account for the specific requirements of delicate plants such as orchids, which demand precise root-zone moisture regulation, stable airflow, and gentle physical handling.
+
+Therefore, this study proposes the development of a fully automated smart farming system that integrates environmental sensors, computer vision, and a Cartesian robotic mechanism to handle and manage delicate orchid species. This system aims to address the limitations identified in previous work by providing a holistic solution that enhances efficiency, repeatability, and accuracy while ensuring plant safety. The combination of sensing, automation, and robotic manipulation forms the foundation for a closed-loop, precision-controlled cultivation system tailored for sensitive ornamental plants.

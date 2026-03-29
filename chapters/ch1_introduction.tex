@@ -1,0 +1,199 @@
+\chapter{INTRODUCTION}
+
+\section{Background}
+
+Orchid cultivation is an important part of Thai culture, where they are widely used for decorations, traditional ceremonies, and special occasions. In addition, Thailand is one of the largest exporters of orchids. 
+
+Orchid cultivation requires a high level of precise control of environmental conditions for it to flourish properly. Those conditions include temperature, humidity, lighting and nutrients. Due to their delicate nature, orchids are highly sensitive to environmental factors. Even improper handling can negatively damage their growth and quality. As a result, orchid farming often relies on skilled individuals to monitor and manage growing conditions.
+
+However, traditional farming practices have several challenges, such as labor shortage, high operational cost, and inconsistencies caused by human error. Traditional practices can also be very time consuming and may lead to slower yield.
+
+Currently, smart farming technologies are known to improve agricultural efficiency and consistency through the use of sensors and automation. But many existing systems still remain partially automated and require human assists for tasks like plant handling and harvesting. Furthermore, implementation of robotic systems in orchid cultivation is still very limited, especially in tasks that require high precision and delicate movement.
+
+To address these issues, this project aims to develop a fully automated smart farming system for orchid cultivation. The system will integrate a Cartesian robot that will assist in plant handling and harvesting along with sensors and computer vision to monitor plant health and environmental conditions. By combining automation and robotics, the proposed system will be able to enhance efficiency, reduce human dependency, allowing it to be more self-sustained. 
+
+\section{Problem statement}
+
+Cultivating high-value crops that demand pristine environments and intensive monitoring – such as orchids and Wasabia japonica – poses significant agricultural challenges. To maintain their aesthetic quality for cosmetic applications, ensure viability for medicinal use, and comply with strict export quarantines or Food and Drug Administration (FDA) regulations, these crops require constant manual supervision. This reliance on human labor is both costly and susceptible to risk. According to Arisariyawong et al. (2021), to prevent crop mortality, many farmers resort to applying excessive amounts of pesticides or relying entirely on optimal weather conditions. However, these traditional mitigation strategies frequently result in environmental degradation and unpredictable agricultural yields (Phoriya et al., 2025). Consequently, transitioning to highly automated, climate-controlled greenhouses equipped with closed-loop systems provides a necessary and viable solution to these cultivation challenges.
+
+\section{Objectives}
+
+\subsection{Hypothesis}
+
+\subsubsection{Preamble}
+
+This study focuses on \textit{Vanda coerulescens} due to its suitability for tropical climates such as Thailand, its sensitivity to environmental fluctuations, and its requirement for precise root-zone moisture regulation. These characteristics make the species an appropriate model for evaluating the effectiveness of closed-loop environmental control systems in orchid cultivation.
+
+% ----------------------------------------------------------
+
+\subsubsection{Environmental Parameters}
+
+The environmental requirements of \textit{Vanda coerulescens} were synthesized from multiple sources, including orchid horticulture references (e.g., \textit{Orchids Species Culture: Vanda}), commercial grower guidelines in Southeast Asia, and botanical data describing its native habitat across the India–Myanmar–Thailand region.
+
+\begin{table}[h!]
+	\centering
+	\begin{tabular}{|l|c|}
+		\hline
+		\textbf{Parameter} & \textbf{Range} \\
+		\hline
+		Temperature (day) & 22--30\textdegree C \\
+		Temperature (night) & 14--22\textdegree C \\
+		Relative Humidity & 50--80\% \\
+		Airflow & High \\
+		Root Behavior & Rapid wet--dry cycling \\
+		\hline
+	\end{tabular}
+	\caption{Environmental requirements of \textit{Vanda coerulescens}.}
+\end{table}
+
+These conditions reflect the epiphytic growth habit of the species, particularly its adaptation to environments characterized by high airflow and intermittent moisture availability.
+
+% ----------------------------------------------------------
+
+\subsubsection{Theoretical Framework}
+
+Root drying is modeled as an exponential decay process:
+
+\[
+M(t) = M_0 e^{-kt}
+\]
+
+Solving for drying time when \( M(t) = 0.3 M_0 \):
+
+\[
+t = \frac{-\ln(0.3)}{k} \approx \frac{1.204}{k}
+\]
+
+% ----------------------------------------------------------
+
+\subsubsection{Parameterization of Drying Constant}
+
+The drying constant \(k\) is approximated under representative environmental conditions:
+
+\begin{table}[h!]
+	\centering
+	\begin{tabular}{|l|c|l|}
+		\hline
+		\textbf{Condition} & \boldmath{$k$ (min$^{-1}$)} & \textbf{Interpretation} \\
+		\hline
+		Low airflow (24\textdegree C) & 0.03 & Slow drying \\
+		Medium airflow (26\textdegree C) & 0.06 & Moderate drying \\
+		High airflow (30\textdegree C) & 0.10 & Rapid drying \\
+		\hline
+	\end{tabular}
+	\caption{Approximate drying constants under varying airflow conditions.}
+\end{table}
+
+In this study, \(k\) is treated as a variable dependent on environmental conditions and may be further refined as a function of temperature and humidity using sensor data.
+
+% ----------------------------------------------------------
+
+\subsubsection{Derived Drying Times}
+
+Using the threshold \(M(t)=0.3\):
+
+\begin{table}[h!]
+	\centering
+	\begin{tabular}{|l|c|}
+		\hline
+		\textbf{Condition} & \textbf{Drying Time} \\
+		\hline
+		Low airflow & 40.1 minutes \\
+		Medium airflow & 20.1 minutes \\
+		High airflow & 12.0 minutes \\
+		\hline
+	\end{tabular}
+	\caption{Model-estimated drying times of orchid roots.}
+\end{table}
+
+These values represent theoretical estimates used as reference points for designing a control system.
+
+% ----------------------------------------------------------
+
+\subsubsection{Wetting (Irrigation) Model}
+
+The wetting process is modeled as a first-order saturation process representing absorption into the velamen layer:
+
+\[
+M(t) = M_{\text{max}} \left(1 - e^{-k_w t}\right)
+\]
+
+A target moisture level is defined as:
+
+\[
+M(t) = 0.8 - 0.9
+\]
+
+Solving for wetting time using \(M(t)=0.85\):
+
+\[
+t = \frac{-\ln(1 - 0.85)}{k_w} \approx \frac{1.897}{k_w}
+\]
+
+\begin{table}[h!]
+	\centering
+	\begin{tabular}{|l|c|c|}
+		\hline
+		\textbf{Condition} & \boldmath{$k_w$} & \textbf{Wetting Time (to 85\%)} \\
+		\hline
+		Low flow / mist & 0.3 & 6.3 seconds \\
+		Moderate spray & 0.6 & 3.2 seconds \\
+		Direct wetting & 1.0 & 1.9 seconds \\
+		\hline
+	\end{tabular}
+	\caption{Estimated wetting times for different irrigation intensities.}
+\end{table}
+
+These results show that root saturation occurs significantly faster than drying.
+
+% ----------------------------------------------------------
+
+\subsubsection{Hypothesis Development}
+
+Rather than asserting a fixed optimal drying interval, this study proposes a testable hypothesis based on the theoretical model and known physiological constraints of epiphytic orchid roots.
+
+\textbf{H\textsubscript{2}:}  
+The optimal root drying time for \textit{Vanda coerulescens} under controlled hydroponic conditions is hypothesized to lie within the range:
+
+\[
+10\text{--}20 \text{ minutes} \quad \leftrightarrow \quad k \approx 0.06 - 0.10 \, \text{min}^{-1}
+\]
+
+\textbf{H\textsubscript{3}:}  
+The required wetting duration to achieve sufficient root saturation lies within:
+
+\[
+2\text{--}6 \text{ seconds} \quad \leftrightarrow \quad k_w \approx 0.3 - 1.0
+\]
+
+These hypotheses are:
+
+\begin{itemize}
+	\item derived from physics-based drying and wetting models,
+	\item informed by environmental and physiological characteristics of the species, and
+	\item subject to empirical validation through experimental observation.
+\end{itemize}
+
+Root moisture is estimated using a model-based approach rather than direct measurement, and the proposed wet–dry cycle serves as an initial operating framework for evaluating the closed-loop control system.
+
+\subsection{Scope}
+
+The study focuses on the development of a fully automated smart farm for orchid cultivation. The farm integrates environmental monitoring, computer vision, and robotics to improve efficiency and reduce human interactions.
+
+\paragraph{The scope of the project includes:}
+\begin{itemize}
+	\item Develop a smart farm for orchid cultivation.
+	\item Implementation of sensors to monitor environmental conditions such as temperature and humidity.
+	\item Integration of a Cartesian robot to assist with plant handling and harvesting.
+	\item Implementation of computer vision to monitor plant health and detect diseases.
+	\item Develop an API-based web system for real-time monitoring.
+\end{itemize}
+
+\paragraph{Scope Limitations}
+
+\begin{itemize}
+	\item The farm is designed for an indoor environment.
+	\item Operates with only a specific type of orchid species.
+	\item Prototype-scale system.
+	\item Basic disease detection without advanced treatment options.
+\end{itemize}

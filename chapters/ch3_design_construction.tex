@@ -1,0 +1,1543 @@
+\chapter{METHODOLOGY / SYSTEM DESIGN}
+\section{System Overview / Architecture}
+\subsection{System Overview}
+
+This study proposes a mission-critical Internet of Things (IoT) system for precision 
+greenhouse management, specifically targeting orchid cultivation. The system is designed 
+to maintain environmental stability while ensuring high availability (HA), fault tolerance, 
+and adaptive control under uncertain environmental conditions.
+
+The architecture follows a hierarchical distributed model consisting of:
+\begin{itemize}
+	\item \textbf{Edge Layer:} Real-time sensing and actuation
+	\item \textbf{Middleware Layer:} Resource management and orchestration via oneM2M (Mobius)
+	\item \textbf{Application Layer:} Monitoring, analytics, and user interaction
+\end{itemize}
+
+The design emphasizes:
+\begin{itemize}
+	\item Continuous operation under partial failures
+	\item Low-latency control loops
+	\item Interoperability via RESTful interfaces
+	\item Observability through event logging
+\end{itemize}
+
+% ─────────────────────────────────────────────
+\subsection{System Design Principles}
+
+The system is guided by the following engineering principles:
+
+\begin{enumerate}
+	\item \textbf{High Availability (HA)} \\
+	The system must maintain operational continuity despite component failures. 
+	Environmental instability in orchid cultivation can result in rapid degradation of 
+	plant health; therefore, downtime must be minimized.
+	
+	\item \textbf{Fault Tolerance} \\
+	Failures at the sensor, network, or actuator level must not propagate to system-wide 
+	failure. Redundant logic and fallback mechanisms are incorporated at the edge.
+	
+	\item \textbf{Scalability and Interoperability} \\
+	The system adopts a standardized middleware platform (oneM2M/Mobius) using RESTful 
+	APIs and JSON encoding, enabling integration with heterogeneous devices.
+	
+	\item \textbf{Hybrid Control Strategy} \\
+	A combination of model-based estimation, fuzzy logic control, and rule-based safety 
+	overrides is employed to balance precision and robustness.
+\end{enumerate}
+
+% ─────────────────────────────────────────────
+
+\subsection{System Architecture}
+
+\begin{figure}[htbp]
+    \centering
+    \resizebox{0.95\textwidth}{!}{
+
+		\begin{tikzpicture}[
+			% Global styles
+			node distance = 1.5cm and 2cm,
+			box/.style = {rectangle, draw=black!80, thick, rounded corners=4pt, align=center, minimum width=3.5cm, minimum height=1.2cm, fill=white, font=\sffamily},
+			db/.style = {cylinder, draw=black!80, thick, shape border rotate=90, aspect=0.25, align=center, minimum height=1.5cm, minimum width=2.5cm, fill=white, font=\sffamily},
+			farm_box/.style = {rectangle, draw=black!60, dashed, thick, rounded corners=8pt, fill=blue!5, inner sep=20pt},
+			edge/.style = {->, >=Stealth, thick, draw=black!70},
+			bidir/.style = {<->, >=Stealth, thick, draw=black!70},
+			label_text/.style = {fill=white, font=\sffamily\scriptsize, inner sep=2pt}
+		]
+
+			% ---------------------------------------------------
+			% 1. Inside 'FARM' Subgraph
+			% ---------------------------------------------------
+			\node[box] (ED1) {Edge Device A\\(Raspberry Pi)};
+			
+			% Failover and DB placed vertically to keep horizontal path clear
+			\node[box, above=1.2cm of ED1] (ED2) {Edge Device B\\(Failover)};
+			\node[db, below=1.2cm of ED1] (DB) {Event Log\\DB};
+			
+			% Sensors and Robot Arm placed to the left
+			\node[box, left=2.5cm of ED1, yshift=1.2cm] (RA) {Robot Arm\\(Arduino / slave)};
+			\node[box, left=2.5cm of ED1, yshift=-1.2cm] (S) {Sensors\\(slave)};
+
+			% Farm Connections
+			\draw[bidir] (RA) -- (ED1);
+			\draw[edge]  (S) -- (ED1);
+			\draw[bidir] (ED1) -- node[label_text] {Failover} (ED2);
+			\draw[bidir] (ED1) -- (DB);
+
+			% Farm Background and Label
+			\begin{scope}[on background layer]
+				\node[farm_box, fit=(RA) (S) (ED1) (ED2) (DB)] (FARM) {};
+				\node[anchor=north west, font=\sffamily\bfseries, text=black!80] at (FARM.north west) {Farm};
+			\end{scope}
+
+			% ---------------------------------------------------
+			% 2. Outside Nodes (Servers & Client)
+			% ---------------------------------------------------
+			% Primary server cleanly to the right of Edge Device A
+			\node[box, right=3.5cm of ED1] (SB1) {Server / Broker A\\(Primary)};
+			\node[box, below=1.5cm of SB1] (SB2) {Server / Broker B\\(Backup)};
+			\node[box, right=2cm of SB1] (C) {Client\\(Web Application)};
+
+			% ---------------------------------------------------
+			% 3. Cross-Boundary & External Connections
+			% ---------------------------------------------------
+			\draw[bidir] (ED1) -- (SB1);
+			\draw[bidir] (SB1) -- node[label_text] {Sync} (SB2);
+			\draw[bidir] (SB1) -- (C);
+
+		\end{tikzpicture}
+
+    }
+    \caption{System architecture of the mission-critical IoT greenhouse platform}
+\end{figure}
+
+
+\subsubsection*{Architecture Description}
+\begin{itemize}
+	\item \textbf{Sensors (Slave Nodes):} Collect environmental data (temperature, humidity)
+	\item \textbf{Robot Arm (Actuator Node):} Executes irrigation and physical interaction tasks
+	\item \textbf{Edge Devices:} Perform local control logic, maintain state estimation, 
+	and provide failover redundancy (future work)
+	\item \textbf{Event Log Database:} Stores system events for traceability and debugging
+	\item \textbf{Broker Layer (Mobius / oneM2M):} Handles resource abstraction and 
+	communication, supports subscription-based event triggering
+	\item \textbf{Client Layer:} Provides monitoring and control interface
+\end{itemize}
+
+\subsubsection*{High Availability Mechanisms}
+\begin{itemize}
+	\item Edge device failover (ED1 $\leftrightarrow$ ED2)
+	\item Broker redundancy (Primary/Backup synchronization)
+	\item Local control autonomy during network disconnection
+\end{itemize}
+
+% ─────────────────────────────────────────────
+\subsection{Control Policy and System Constraints}
+
+The system employs a hybrid control model combining environmental sensing with predictive 
+drying behavior.
+
+\subsubsection*{Environmental Targets}
+
+\begin{table}[h]
+	\centering
+	\caption{Environmental Control Targets}
+	\label{tab:env_targets}
+	\begin{tabular}{lcc}
+		\hline
+		\textbf{Parameter} & \textbf{Range} & \textbf{Unit} \\
+		\hline
+		Temperature ($T_{opt}$)  & 21 -- 27  & $^\circ$C \\
+		Relative Humidity ($RH_{opt}$) & 50 -- 70 & \% \\
+		Drying Time & 10 -- 20 & minutes \\
+		\hline
+	\end{tabular}
+\end{table}
+
+\subsubsection*{Moisture Estimation Model}
+
+The moisture level of the growing medium is estimated using an exponential decay model:
+
+\begin{equation}
+	M(t) = e^{-kt}
+	\label{eq:moisture}
+\end{equation}
+
+where $M(t)$ is the normalized moisture content, $k$ is the drying coefficient, and $t$ 
+is the time elapsed since the last irrigation event. The drying coefficient $k$ is 
+defined as:
+
+\begin{equation}
+	k = k_0 \cdot (1 + \alpha(T - T_{ref})) \cdot (1 - \beta RH)
+	\label{eq:drying_coeff}
+\end{equation}
+
+\begin{table}[h]
+	\centering
+	\caption{Moisture Model Parameter Definitions}
+	\label{tab:model_params}
+	\begin{tabular}{llll}
+		\hline
+		\textbf{Parameter} & \textbf{Description} & \textbf{Unit} & \textbf{Source} \\
+		\hline
+		$k_0$       & Base drying constant          & min$^{-1}$  & Empirical calibration \\
+		$\alpha$    & Temperature sensitivity        & --          & Literature \\
+		$\beta$     & Humidity sensitivity           & --          & Empirical \\
+		$T_{ref}$   & Reference temperature          & $^\circ$C   & Assumed (25$^\circ$C) \\
+		\hline
+	\end{tabular}
+\end{table}
+
+\subsubsection*{Assumptions}
+\begin{itemize}
+	\item Drying follows first-order exponential decay
+	\item Environmental effects are linear within the operating range
+	\item No external disturbances (e.g., rainfall)
+\end{itemize}
+
+% ─────────────────────────────────────────────
+\subsection{Fuzzy Logic Control System}
+
+A Mamdani-type fuzzy inference system is used for primary environmental control.
+
+\subsubsection*{Inputs and Outputs}
+\begin{itemize}
+	\item \textbf{Inputs:} Temperature ($T$), Relative Humidity ($RH$)
+	\item \textbf{Outputs:} Watering duration, Fan activation state
+\end{itemize}
+
+\subsubsection*{Membership Functions}
+
+Each input variable is fuzzified into three linguistic categories:
+\begin{itemize}
+	\item Temperature: \{Low, Optimal, High\}
+	\item Humidity: \{Low, Optimal, High\}
+\end{itemize}
+
+The membership functions are expressed as $\mu_{T,high}(T)$ and $\mu_{RH,low}(RH)$ 
+for temperature and humidity respectively.
+
+\subsubsection*{Rule Base}
+
+\begin{table}[h]
+	\centering
+	\caption{Fuzzy Logic Rule Base}
+	\label{tab:fuzzy_rules}
+	\begin{tabular}{ll}
+		\hline
+		\textbf{Condition} & \textbf{Action} \\
+		\hline
+		RH is Low                       & Increase watering \\
+		RH is High                      & Enable fan \\
+		T is High AND RH is Low         & Strong watering \\
+		T is Low AND RH is High         & Strong ventilation \\
+		\hline
+	\end{tabular}
+\end{table}
+
+\subsubsection*{Inference and Defuzzification}
+\begin{itemize}
+	\item \textbf{Inference method:} Mamdani
+	\item \textbf{Aggregation:} Max-Min composition
+	\item \textbf{Defuzzification:} Centroid method
+\end{itemize}
+
+% ─────────────────────────────────────────────
+\subsection{Adaptive and Safety Control Mechanisms}
+
+\subsubsection*{Drying Trigger (Safety Layer)}
+\begin{verbatim}
+	IF M_est <= 0.3:
+	trigger water_event()
+\end{verbatim}
+
+\subsubsection*{Adaptive Irrigation}
+\begin{verbatim}
+	IF drying too fast:
+	increase watering duration
+	IF drying too slow:
+	decrease watering duration
+\end{verbatim}
+
+\subsubsection*{Drying Time Regulation}
+\begin{verbatim}
+	IF t_dry > 20:
+	increase airflow
+	IF t_dry < 10:
+	decrease airflow
+\end{verbatim}
+
+\subsubsection*{Alert Conditions}
+
+\begin{table}[h]
+	\centering
+	\caption{System Alert Conditions}
+	\label{tab:alerts}
+	\begin{tabular}{ll}
+		\hline
+		\textbf{Condition} & \textbf{Alert} \\
+		\hline
+		RH $>$ 85\%         & Fungal risk \\
+		RH $<$ 35\%         & Dehydration risk \\
+		$t_{dry} > 30$ min  & Over-saturation \\
+		$t_{dry} < 8$ min   & Under-watering \\
+		\hline
+	\end{tabular}
+\end{table}
+
+% ─────────────────────────────────────────────
+\subsection{Fault Tolerance and Recovery Objectives}
+
+\subsubsection*{Failure Model}
+
+\begin{table}[h]
+	\centering
+	\caption{Failure Model and Mitigation Strategies}
+	\label{tab:failure_model}
+	\begin{tabular}{lll}
+		\hline
+		\textbf{Failure Type} & \textbf{Impact} & \textbf{Mitigation} \\
+		\hline
+		Sensor failure      & Missing data          & Last-known-value + timeout \\
+		Edge device failure & Control loss          & Failover edge node \\
+		Network loss        & Broker disconnection  & Local autonomous mode \\
+		Actuator failure    & No response           & Retry + alert \\
+		\hline
+	\end{tabular}
+\end{table}
+
+\subsubsection*{Recovery Time Objectives (RTO)}
+
+\begin{table}[h]
+	\centering
+	\caption{Recovery Time Objectives}
+	\label{tab:rto}
+	\begin{tabular}{ll}
+		\hline
+		\textbf{Component} & \textbf{RTO} \\
+		\hline
+		Sensor data stream          & $\leq$ 2 seconds \\
+		Edge device recovery        & $\leq$ 5 seconds \\
+		Irrigation control response & $\leq$ 10 seconds \\
+		Broker reconnection         & $\leq$ 15 seconds \\
+		\hline
+	\end{tabular}
+\end{table}
+
+\subsubsection*{Recovery Strategy}
+\begin{itemize}
+	\item Heartbeat monitoring via \texttt{/controlAE/heartbeat}
+	\item Automatic failover activation (future work)
+	\item Buffered state synchronization upon reconnection
+\end{itemize}
+
+% ─────────────────────────────────────────────
+\subsection{Middleware Resource Model (oneM2M / Mobius)}
+
+\subsubsection*{Resource Structure}
+\begin{verbatim}
+	/controlAE/
+	├── state/
+	│    ├── M_est
+	│    ├── t_start
+	│    ├── t_dry
+	│    └── env (T, RH)
+	│
+	├── fuzzy/
+	│    ├── inputs
+	│    ├── rules
+	│    └── outputs
+	│
+	├── heartbeat/
+	└── hooks/
+\end{verbatim}
+
+\subsubsection*{Endpoints}
+
+Sensor data ingestion:
+\begin{verbatim}
+	POST /soilSensorAE/temperature
+	POST /soilSensorAE/humidity
+\end{verbatim}
+
+Subscriptions:
+\begin{verbatim}
+	POST /soilSensorAE/{temperature,humidity}/subscriptions
+	{
+		"nu": ["/controlAE/hooks/fuzzyControl"]
+	}
+\end{verbatim}
+
+Actuation:
+\begin{verbatim}
+	POST /irrigationAE/water
+	POST /airflowAE/fan
+\end{verbatim}
+
+Control hooks:
+\begin{verbatim}
+	POST /controlAE/hooks/fuzzyControl
+	POST /controlAE/hooks/updateModel
+\end{verbatim}
+
+State-based trigger:
+\begin{verbatim}
+	POST /controlAE/state/subscriptions
+	{
+		"filter": "M_est <= 0.3",
+		"nu": ["/controlAE/hooks/dryFallback"]
+	}
+\end{verbatim}
+
+% ─────────────────────────────────────────────
+\subsection{Data Flow and Control Sequence}
+
+The system operates according to the following sequence:
+\begin{enumerate}
+	\item Sensors publish environmental data to the middleware
+	\item Mobius triggers subscription callbacks
+	\item Control AE processes fuzzy inference and moisture estimation updates
+	\item Actuation commands are issued to the irrigation and airflow systems
+	\item Events are logged into the Event Log Database
+	\item The client interface reflects system state in real time
+\end{enumerate}
+
+\begin{figure}[htbp]
+	\centering
+	\resizebox{0.95\textwidth}{!}{
+		\begin{sequencediagram}
+			
+			\newinst{S}{Sensors}
+			\newinst{M}{Mobius (Broker)}
+			\newinst{Ctr}{Control AE}
+			\newinst{Irr}{Irrigation System}
+			\newinst{Air}{Airflow System}
+			\newinst{DB}{Event Log DB}
+			\newinst{UI}{Client Interface}
+			
+			\begin{sdblock}{Operation Flow}{}
+				
+				% Sensor → Broker
+				\begin{call}{S}{Publish (Temperature, Humidity)}{M}{}
+				\end{call}
+				
+				% Broker → Control
+				\begin{call}{M}{Trigger Subscription Callback}{Ctr}{}
+				\end{call}
+				
+				% Internal processing
+				\begin{callself}{Ctr}{Fuzzy Inference}{}
+				\end{callself}
+				
+				\begin{callself}{Ctr}{Moisture Estimation ($M_{est}$)}{}
+				\end{callself}
+				
+				% Actuation
+				\begin{call}{Ctr}{Water Command}{Irr}{}
+				\end{call}
+				
+				\begin{call}{Ctr}{Fan Command}{Air}{}
+				\end{call}
+				
+				% Logging
+				\begin{call}{Ctr}{Log Event}{DB}{}
+				\end{call}
+				
+				% UI Updates (FIXED HERE)
+				\mess{DB}{Provide Data}{UI}
+				\mess{M}{Real-time Updates}{UI}
+				
+			\end{sdblock}
+			
+		\end{sequencediagram}
+	}
+	\caption{Data flow and control sequence of the IoT greenhouse system}
+	\label{fig:sequence_diagram}
+\end{figure}
+% ─────────────────────────────────────────────
+\subsection{Computer Vision Module}
+
+The computer vision subsystem is designed to assist in the following tasks:
+
+\begin{enumerate}
+	\item \textbf{Region of Interest (ROI) Detection} \\
+	Identifies plant areas for monitoring. Implemented using classical image processing 
+	techniques such as contour detection.
+	
+	\item \textbf{Disease Detection (Future Work)} \\
+	Intended to detect fungal infection and leaf damage in subsequent development phases.
+	
+	\item \textbf{Harvesting Assistance} \\
+	Guides robotic arm positioning based on object detection models.
+\end{enumerate}
+
+\subsubsection{System Interactions}
+
+
+\section{Hardware Design}
+\subsection{Core Controller Components}
+\subsubsection{Raspberry Pi 4 Model B (4GB RAM)}
+\paragraph{Specifications}
+\begin{itemize}
+	\item \textbf{CPU}: Quad-core ARM Cortex-A72, 1.5 GHz
+	\item \textbf{RAM}: 4 GB LPDDR4
+	\item \textbf{Connectivity}: Wi-Fi 802.11ac, Bluetooth 5.0, Gigabit Ethernet
+	\item \textbf{GPIO}: 40-pin header
+	\item \textbf{Storage}: MicroSD card slot
+	\item \textbf{Camera Interface}: CSI port (compatible with Pi Camera Module V2)
+	\item \textbf{USB}: 2× USB 3.0, 2× USB 2.0
+	\item \textbf{Power Supply}: 5V / 3A via USB-C
+\end{itemize}
+
+\paragraph{Operating Principle}
+The Raspberry Pi 4 serves as the central processing unit of the entire smart farm system. It is responsible for collecting and processing data from all connected sensors, running the computer vision pipeline through the Pi Camera Module V2, and making high-level decisions based on the incoming data. The Raspberry Pi communicates with the Arduino UNO via USB serial connection to delegate real-time motor control tasks, while simultaneously managing communication with cloud services or a web dashboard for remote monitoring. Its Linux-based operating system enables multitasking, allowing sensor monitoring, image processing, and network communication to run concurrently.
+
+\paragraph{Reason for Selection}
+\begin{itemize}
+	\item Supports Python and widely used libraries such as OpenCV and TensorFlow Lite for machine learning and computer vision tasks
+	\item Provides stable GPIO libraries suitable for interfacing with sensors and peripheral modules
+	\item Has extensive community support and documentation, making development and troubleshooting more efficient
+	\item Offers sufficient processing power for real-time computer vision applications
+	\item Easily integrates with Arduino via USB serial for hybrid hardware control
+\end{itemize}
+
+\paragraph{Role in the System}
+Central controller, computer vision processor, and network communication hub.
+
+\subsubsection{Arduino UNO R3}
+\paragraph{Specifications}
+\begin{itemize}
+	\item \textbf{Microcontroller}: ATmega328P
+	\item \textbf{Flash Memory}: 32 KB
+	\item \textbf{Operating Voltage}: 5V
+	\item \textbf{Analog Input Channels}: 6
+	\item \textbf{Digital I/O Pins}: 14
+	\item \textbf{Communication Interfaces}: USB, UART, I2C, SPI
+\end{itemize}
+
+\paragraph{Operating Principle}
+The Arduino UNO functions as the hardware-level motion controller for the system. It receives 
+movement commands from the Raspberry Pi through a USB serial connection and converts them into 
+precise step and direction pulses required by the stepper motor drivers. By offloading motor 
+control to the Arduino, the system avoids relying on the Linux-based Raspberry Pi for time-critical 
+tasks, ensuring stable and accurate pulse generation. Custom firmware running on the Arduino 
+interprets incoming serial commands and outputs the appropriate signals to the CNC Shield for 
+smooth motor operation.
+
+\paragraph{Reason for Selection}
+\begin{itemize}
+	\item Generates stable, real-time motor control pulses that the Raspberry Pi cannot reliably produce
+	\item Fully compatible with CNC Shield v3, simplifying assembly and wiring
+	\item Supports GRBL and other motor control firmware for flexible customization
+	\item Ideal for low-latency, hardware-level interfacing
+\end{itemize}
+
+\paragraph{Role in the System}
+Hardware-level motion controller responsible for generating stepper motor signals.
+
+\subsubsection{CNC Shield v3}
+\paragraph{Specifications}
+\begin{itemize}
+	\item \textbf{Compatible Board}: Arduino UNO
+	\item \textbf{Driver Slots}: 4 (supports up to four stepper motor drivers)
+	\item \textbf{Supported Drivers}: A4988, DRV8825, TB6600 (via external wiring)
+	\item \textbf{Stepper Motor Axes}: X, Y, Z, and one auxiliary axis
+	\item \textbf{Input Voltage}: 12--36V (motor power), 5V (logic supplied from Arduino)
+	\item \textbf{Connectors}: Standard 2-pin stepper motor connectors for each axis
+\end{itemize}
+
+\paragraph{Operating Principle}
+The CNC Shield v3 is a stackable expansion module designed to mount directly onto the Arduino UNO, 
+providing an organized and structured interface for controlling multiple stepper motors. It routes 
+step and direction signals from the Arduino to the corresponding motor driver slots, ensuring clean 
+signal distribution across all axes. This modular approach simplifies wiring, reduces connection 
+errors, and enables efficient management of X, Y, and Z axis motor control within the farming 
+mechanism.
+
+\paragraph{Reason for Selection}
+\begin{itemize}
+	\item Provides a clean and organized platform for managing multiple stepper motor drivers
+	\item Reduces wiring complexity through dedicated per-axis connectors
+	\item Fully compatible with the Arduino UNO without additional wiring
+	\item Supports hot-swappable driver modules for easy maintenance and replacement
+\end{itemize}
+
+\paragraph{Role in the System}
+Motor driver interface board that connects the Arduino UNO to the stepper motor drivers.
+
+\subsubsection{A4988 Stepper Motor Driver (×4)}
+\paragraph{Specifications}
+\begin{itemize}
+	\item \textbf{Motor Voltage}: 8--35V
+	\item \textbf{Logic Voltage}: 3.3--5V
+	\item \textbf{Maximum Current}: Up to 2A per coil (with heat sink)
+	\item \textbf{Microstepping Modes}: Full, 1/2, 1/4, 1/8, 1/16
+	\item \textbf{Interface}: Step and direction input signals
+	\item \textbf{Protection}: Overcurrent protection and thermal shutdown
+\end{itemize}
+
+\paragraph{Operating Principle}
+In this system, the A4988 modules are inserted into the CNC Shield v3 driver slots where they serve 
+as signal relay interfaces rather than directly powering the NEMA 17 stepper motors. The CNC Shield 
+routes the step and direction pulses generated by the Arduino UNO into the A4988 modules, which then 
+forward these signals from their output pins to the external TB6600 motor drivers. This arrangement 
+utilizes the CNC Shield’s organized per-axis wiring structure while allowing the more powerful 
+TB6600 drivers to handle the high motor current. Additionally, the A4988 modules manage the enable 
+pin logic for each axis, ensuring that motors are activated or disabled appropriately during 
+operation.
+
+\paragraph{Reason for Selection}
+\begin{itemize}
+	\item Fits directly into CNC Shield v3 slots, maintaining a clean wiring layout
+	\item Manages enable pin control for each axis, simplifying overall system logic
+	\item Acts as a stable signal interface between the CNC Shield and TB6600 drivers
+	\item Widely available, low cost, and easy to replace
+\end{itemize}
+
+\paragraph{Role in the System}
+Signal relay and enable-pin controller that forwards step and direction pulses from the CNC Shield 
+to the TB6600 external drivers.
+
+\subsubsection {TB6600 Stepper Motor Driver (×4)}
+\paragraph{Specifications}
+\begin{itemize}
+	\item \textbf{Input Voltage}: 9--42V DC
+	\item \textbf{Maximum Output Current}: Up to 4A per phase
+	\item \textbf{Microstepping Modes}: 1, 2, 4, 8, 16, 32
+	\item \textbf{Control Interface}: Step and direction signals (optically isolated)
+	\item \textbf{Protection}: Overcurrent, overheat, and short-circuit protection
+	\item \textbf{Form Factor}: Standalone module with DIP switches for configuration
+\end{itemize}
+
+\paragraph{Operating Principle}
+The TB6600 is the primary high-power driver responsible for actuating the NEMA 17 stepper motors on 
+each axis. It receives step and direction signals forwarded from the A4988 modules on the CNC Shield 
+and uses these pulses to control current flow through the motor coils in the proper sequence, 
+producing precise rotational and linear motion. Unlike the A4988, the TB6600 can supply substantially 
+higher current, providing the torque required to move the robot arm and carry plant pots reliably.
+
+The driver also features optical isolation on all input channels, separating the low-voltage 
+control electronics from the high-voltage motor power circuitry. This protects the Arduino UNO and 
+CNC Shield from electrical noise, voltage spikes, or back-EMF generated by motor switching. 
+Each axis uses its own TB6600 module, and current limits and microstepping settings can be 
+individually configured using onboard DIP switches without modifying firmware.
+
+\paragraph{Reason for Selection}
+\begin{itemize}
+	\item Provides sufficient high-current capability to drive NEMA 17 motors under mechanical load
+	\item Optical isolation protects control electronics from motor-induced electrical noise
+	\item Per-axis DIP switch configuration allows tuning without altering the software
+	\item Built-in protection against overcurrent, overheating, and short circuits improves system reliability
+\end{itemize}
+
+\paragraph{Role in the System}
+High-current motor driver that receives control signals from the A4988 modules on the CNC Shield and 
+directly drives the NEMA 17 stepper motors on the X, Y, and Z axes.
+
+\subsubsection{NEMA 17 Stepper Motor 42BYGH40 (×3)}
+
+\paragraph{Specifications}
+\begin{itemize}
+	\item \textbf{Frame Size}: NEMA 17 (42 × 42 mm faceplate)
+	\item \textbf{Body Height}: 40 mm
+	\item \textbf{Step Angle}: 1.8° per step (200 steps per revolution)
+	\item \textbf{Rated Voltage}: 12V DC
+	\item \textbf{Rated Current}: 1.7A per phase
+	\item \textbf{Holding Torque}: 0.45 N·m (45 N·cm)
+	\item \textbf{Motor Type}: Bipolar, 2-phase hybrid stepper
+	\item \textbf{Shaft Diameter}: 5 mm
+	\item \textbf{Number of Wires}: 4
+\end{itemize}
+
+\paragraph{Operating Principle}
+The NEMA 17 42BYGH40 stepper motor converts electrical pulses from the TB6600 driver into precise 
+rotational movement. Each pulse rotates the motor shaft by 1.8°, resulting in 200 full steps per 
+revolution. This incremental movement provides accurate positioning along the X, Y, and Z axes of 
+the Cartesian robot without requiring additional feedback sensors. Each of the three axes uses one 
+stepper motor, driven at up to 1.7A per phase from a 12V motor supply through the TB6600 driver. 
+The holding torque of 0.45 N·m ensures the arm can maintain position when stationary, preventing 
+unwanted movement caused by load weight.
+
+\paragraph{Reason for Selection}
+\begin{itemize}
+	\item 1.8° step angle provides sufficient resolution for plant pot handling and axis alignment
+	\item Bipolar 4-wire configuration is fully compatible with the TB6600 driver
+	\item Rated for 12V, matching the system’s motor power supply
+	\item High holding torque (0.45 N·m) supports the load requirements of the robot arm
+	\item Compact 40mm body height fits efficiently within the robot arm frame
+	\item Widely used in CNC machines and 3D printers, ensuring reliability and easy replacement
+\end{itemize}
+
+\paragraph{Role in the System}
+Provides precise rotational motion for the X, Y, and Z axes of the Cartesian robot arm, enabling 
+accurate positioning and movement of plant pots within the smart farming system.
+\subsection{Sensor Components}
+\subsubsection{BH1750 Light Intensity Sensor}
+
+\paragraph{Specifications}
+\begin{itemize}
+	\item \textbf{Measurement Range}: 1--65{,}535 lux
+	\item \textbf{Communication Interface}: I2C (addresses: 0x23 or 0x5C)
+	\item \textbf{Supply Voltage}: 3.3--5V
+	\item \textbf{Resolution}: 1 lux (high-resolution mode)
+	\item \textbf{Output}: 16-bit digital value
+\end{itemize}
+
+\paragraph{Operating Principle}
+The BH1750 measures ambient light intensity using an internal photodiode and a built-in analog-to-digital 
+converter, producing a direct 16-bit digital output over the I2C interface. This eliminates the need 
+for external amplification or analog signal processing. In the smart farm system, the BH1750 
+continuously monitors the amount of light received by the plants and transmits this data to the 
+Raspberry Pi. If the measured light intensity falls below a predefined threshold, the system can 
+automatically activate the LED grow lights to ensure optimal lighting conditions for orchid growth.
+
+\paragraph{Reason for Selection}
+\begin{itemize}
+	\item Provides direct digital output via I2C, simplifying communication with the Raspberry Pi
+	\item Wide measurement range suitable for both indoor and outdoor environments
+	\item High resolution enables precise monitoring for light-sensitive plant species
+	\item Low power consumption, ideal for continuous real-time monitoring
+\end{itemize}
+
+\paragraph{Role in the System}
+Monitors ambient light levels to trigger automatic activation of the LED grow light system.
+
+Use a 7-character word space, which is approximately 60 characters per line. Please indent the first line of each paragraph.
+
+\subsubsection{DHT22 Temperature and Humidity Sensor}
+
+\paragraph{Specifications}
+\begin{itemize}
+	\item \textbf{Temperature Range}: $-40^\circ\mathrm{C}$ to $+125^\circ\mathrm{C}$ (±0.5°C accuracy)
+	\item \textbf{Humidity Range}: 0--100\% RH (±2--5\% accuracy)
+	\item \textbf{Communication Interface}: Single-wire digital protocol
+	\item \textbf{Supply Voltage}: 3.3--5V
+	\item \textbf{Sampling Rate}: One reading every 2 seconds
+\end{itemize}
+
+\paragraph{Operating Principle}
+The DHT22 measures air temperature and relative humidity using an internal thermistor and a capacitive 
+humidity sensing element. It communicates with the Raspberry Pi through a single data line using a 
+proprietary one-wire digital protocol. The sensor transmits a 40-bit data packet that encodes both 
+temperature and humidity values. These readings are collected at regular intervals and used by the 
+smart farm system to evaluate environmental conditions. If either temperature or humidity exceeds 
+preset thresholds, the system activates ventilation fans to maintain an optimal growing environment.
+
+\paragraph{Reason for Selection}
+\begin{itemize}
+	\item Provides both temperature and humidity measurements in a single compact sensor
+	\item Higher accuracy than the lower-cost DHT11, improving monitoring reliability
+	\item Compatible with standard Raspberry Pi GPIO libraries
+	\item Easy to install and suitable for enclosure-based farming systems
+\end{itemize}
+
+\paragraph{Role in the System}
+Monitors environmental temperature and humidity to control ventilation and maintain optimal growing 
+conditions.
+
+\subsubsection{Float Switch (Water Level Sensor)}
+
+\paragraph{Specifications}
+\begin{itemize}
+	\item \textbf{Operating Principle}: Magnetic reed switch with floating ball
+	\item \textbf{Output Type}: Digital (open/closed contact)
+	\item \textbf{Supply Voltage}: Compatible with 3.3V and 5V logic
+	\item \textbf{Mounting}: Vertical or horizontal installation
+	\item \textbf{Contact Rating}: Up to 0.5A / 100V DC (typical)
+\end{itemize}
+
+\paragraph{Operating Principle}
+The float switch operates using a small magnet embedded in a buoyant ball that rises and falls with 
+the water level in the reservoir. As the float moves, the magnet actuates an internal reed switch, 
+changing the output state from open to closed (or vice versa). The Raspberry Pi reads this digital 
+signal to determine whether the water level is above or below the required threshold. If the water 
+drops too low, the system can trigger an alert or automatically activate the water pump to refill 
+the reservoir.
+
+\paragraph{Reason for Selection}
+\begin{itemize}
+	\item Simple and reliable water level detection with no calibration required
+	\item Digital output directly readable by Raspberry Pi GPIO without extra circuitry
+	\item Low cost and available in various sizes to suit different reservoir designs
+	\item Mechanically robust design with no exposed electronics in contact with water
+\end{itemize}
+
+\paragraph{Role in the System}
+Detects water level in the reservoir to prevent the pump from running dry and to trigger automated 
+refill actions when necessary.
+
+\subsubsection{DFRobot Gravity Analog EC Sensor (DFR0300)}
+
+\paragraph{Specifications}
+\begin{itemize}
+	\item \textbf{Manufacturer}: DFRobot (Gravity Series)
+	\item \textbf{SKU}: DFR0300
+	\item \textbf{Measurement Range}: 1--100 mS/cm
+	\item \textbf{Measurement Accuracy}: $\pm 5\%$ F.S.
+	\item \textbf{Output Type}: Analog voltage (0--3.2V)
+	\item \textbf{Supply Voltage}: 3.3--5V
+	\item \textbf{Interface}: Analog input (requires ADS1115 for Raspberry Pi)
+	\item \textbf{Board Size}: 42 mm $\times$ 32 mm
+	\item \textbf{Calibration}: Two-point (1413 µS/cm and 12.88 mS/cm)
+	\item \textbf{Included Components}: EC probe, signal board, DS18B20 temperature sensor
+\end{itemize}
+
+\paragraph{Operating Principle}
+The DFR0300 Gravity-series EC sensor measures the electrical conductivity of nutrient solutions using a dual-electrode probe driven by an AC excitation signal, which prevents electrode polarization and ensures long-term measurement stability. The sensor outputs an analog voltage between 0 and 3.2V corresponding to the conductivity level. Since the Raspberry Pi lacks analog input capability, the sensor connects through an ADS1115 ADC module, which digitizes the signal over the I2C interface. The included DS18B20 temperature sensor provides automatic temperature compensation to increase measurement accuracy, as conductivity values vary with temperature. Two-point calibration using standard buffer solutions is performed prior to deployment for reliable operation.
+
+\paragraph{Reason for Selection}
+\begin{itemize}
+	\item Specifically designed for hydroponic and aquaponic applications
+	\item AC excitation improves reading stability and probe lifespan
+	\item Fully compatible with Raspberry Pi when paired with ADS1115
+	\item Includes temperature compensation (DS18B20)
+	\item Supports two-point calibration for accurate measurement
+	\item Supported by DFRobot libraries for easier software integration
+\end{itemize}
+
+\paragraph{Role in the System}
+Monitors nutrient concentration by measuring electrical conductivity of the solution, ensuring the plants receive proper mineral levels.
+
+% =====================================================================
+
+\subsubsection{ADS1115 Analog-to-Digital Converter Module}
+
+\paragraph{Specifications}
+\begin{itemize}
+	\item \textbf{Resolution}: 16-bit
+	\item \textbf{Input Channels}: 4 single-ended or 2 differential
+	\item \textbf{Interface}: I2C (address: 0x48--0x4B)
+	\item \textbf{Supply Voltage}: 2.0--5.5V
+	\item \textbf{Input Voltage Range}: 0--6.144V (programmable gain amplifier)
+	\item \textbf{Sampling Rate}: 8--1600 samples/s
+	\item \textbf{Operating Temperature}: --40°C to +125°C
+\end{itemize}
+
+\paragraph{Operating Principle}
+The ADS1115 is a precision 16-bit analog-to-digital converter used to read analog sensors in systems that rely on digital-only controllers, such as the Raspberry Pi. It converts the analog output of the DFR0300 EC sensor into a digital value and communicates the result to the Raspberry Pi over the I2C bus. The module includes a programmable gain amplifier (PGA), which is configured to match the 0--3.2V output range of the EC sensor, providing maximum measurement resolution. With four input channels, the ADS1115 also enables future expansion with additional analog sensors such as pH sensors.
+
+\paragraph{Reason for Selection}
+\begin{itemize}
+	\item Adds analog input capability to the Raspberry Pi
+	\item High 16-bit resolution for accurate sensor readings
+	\item I2C communication minimizes GPIO usage
+	\item Programmable gain amplifier optimizes measurement precision
+	\item Four input channels allow multiple analog sensors
+\end{itemize}
+
+\paragraph{Role in the System}
+Digitizes the output of the EC sensor and transmits it to the Raspberry Pi via I2C for processing and nutrient monitoring.
+
+
+
+\subsection{Actuator Components}
+
+\subsubsection{Emergency Stop Button (Physical Hardware)}
+
+\paragraph{Specifications}
+\begin{itemize}
+	\item Type: Normally Closed (NC) momentary push button or latching mushroom-head push button
+	\item Contact Rating: Typically 10A / 250V AC or 10A / 30V DC
+	\item Mounting: Panel-mount, surface-mount, or DIN rail compatible
+	\item Color: Red (standard safety color per IEC 60947-5-5)
+	\item Reset Method: Manual twist-to-release or key-release (latching type)
+	\item Protection Rating: IP40 or higher recommended for indoor use
+\end{itemize}
+
+
+\paragraph{Operating Principle}The emergency stop button is wired in series with the main power supply circuit of the 
+entire system, using a Normally Closed (NC) configuration. Under normal operating 
+conditions, the circuit remains closed and power flows through the button to all downstream 
+components without interruption. When the button is pressed, the circuit is physically 
+broken, immediately cutting power to the entire system including the Raspberry Pi, Arduino 
+UNO, TB6600 motor drivers, Nema 17 stepper motors, water pump, cooling fan, and LED grow 
+light. This hardware-level disconnection ensures that the system halts instantly regardless 
+of the software state, making it independent of any firmware or operating system condition. 
+A latching mushroom-head button is recommended for this application, as it remains in the 
+pressed position after activation and requires a deliberate manual action --- typically a 
+twist or key turn --- to reset, preventing accidental restart after an emergency event.
+
+\textbf{Reason for Selection}
+\begin{itemize}
+	\item Hardware-level intervention ensures the system stops immediately regardless of 
+	software or firmware state
+	\item Normally Closed wiring means the system also stops in the event of a wiring fault 
+	or disconnected button, following fail-safe principles
+	\item Latching design prevents accidental restart after an emergency, improving operator 
+	safety
+	\item Complies with general industrial safety practices for emergency stop devices as 
+	referenced in IEC~60947-5-5
+	\item Simple and low-cost implementation suitable for a prototype-scale smart farming 
+	system
+	\item Highly visible red mushroom-head form factor provides intuitive identification in 
+	an emergency situation
+\end{itemize}
+
+\textbf{Role in the System}
+
+Provides an immediate, hardware-level power cutoff for the entire smart farming system in 
+the event of a mechanical fault, electrical hazard, or any situation requiring instant 
+shutdown, operating independently of all software and firmware components.
+\subsubsection{12V DC Submersible Water Pump (3--5W)}
+
+\paragraph{Specifications}
+\begin{itemize}
+	\item \textbf{Operating Voltage}: 12V DC
+	\item \textbf{Power Consumption}: 3--5W
+	\item \textbf{Type}: Mini submersible centrifugal pump
+	\item \textbf{Flow Rate}: Approximately 80--240 L/hr (model dependent)
+	\item \textbf{Head Height}: 0.5--3m (model dependent)
+	\item \textbf{Suitable Media}: Clean water or nutrient solution
+\end{itemize}
+
+\paragraph{Operating Principle}
+The submersible water pump circulates nutrient solution from the reservoir to the irrigation channels 
+or plant trays. It operates using a centrifugal impeller that generates water pressure when rotated 
+at high speed. The pump is controlled by a MOSFET switching module, which allows the Raspberry Pi to 
+activate or deactivate the pump using a low-power GPIO signal, ensuring that the 3.3V logic never 
+directly powers the 12V pump. Pump activation is triggered either based on sensor data or a scheduled 
+irrigation routine.
+
+\paragraph{Reason for Selection}
+\begin{itemize}
+	\item Compact and fully submersible, making installation inside the reservoir simple
+	\item Low power consumption suitable for frequent or continuous operation
+	\item Operates at 12V, compatible with the main system power supply
+	\item Can be safely controlled through a MOSFET module without risking the Raspberry Pi GPIO
+\end{itemize}
+
+\paragraph{Role in the System}
+Delivers water and nutrient solution to the plants according to scheduled irrigation or sensor-driven 
+conditions.
+
+\subsubsection{LED Grow Light (220V, Multi-Row)}
+
+\paragraph{Specifications}
+\begin{itemize}
+	\item \textbf{Input Voltage}: 220V AC
+	\item \textbf{Configuration}: Available in 2, 4, 6, 8, or 10 strip rows
+	\item \textbf{Light Spectrum}: Full spectrum or red/blue photosynthesis-optimized spectrum
+	\item \textbf{Application}: Indoor plant cultivation, seedling development, flowering stages
+	\item \textbf{Control}: On/Off switching via relay or solid-state relay module
+\end{itemize}
+
+\paragraph{Operating Principle}
+The LED grow light provides supplemental or full lighting for indoor plant growth by emitting specific 
+wavelengths optimized for photosynthesis, particularly red (≈660 nm) and blue (≈450 nm). The system 
+controls the light using a relay module that safely switches the 220V AC supply. When the BH1750 
+sensor detects insufficient ambient light, the Raspberry Pi activates the relay to turn on the grow 
+light automatically.
+
+\paragraph{Reason for Selection}
+\begin{itemize}
+	\item Designed specifically for plant growth, providing optimal light wavelengths
+	\item Modular strip configuration enables adjustable coverage for different growing areas
+	\item Energy-efficient LED design suitable for long operating periods
+	\item Easily automated via relay control for integration into the smart farm system
+\end{itemize}
+
+\paragraph{Role in the System}
+Provides supplemental or primary artificial lighting when natural light is insufficient, ensuring 
+proper plant growth.
+
+\subsubsection{Cooling Fan}
+
+\paragraph{Specifications}
+\begin{itemize}
+	\item \textbf{Type}: DC brushless fan (typically 12V) or AC fan
+	\item \textbf{Function}: Air circulation and temperature regulation
+	\item \textbf{Control}: On/Off switching via MOSFET or relay module
+	\item \textbf{Mounting}: Adjustable depending on enclosure design
+\end{itemize}
+
+\paragraph{Operating Principle}
+The cooling fan regulates air temperature and humidity within the enclosed farming system. When the 
+DHT22 sensor detects that temperature or humidity exceeds configured limits, the Raspberry Pi sends a 
+signal to a MOSFET switching module, turning on the fan. Air circulation helps dissipate heat and 
+reduce excess moisture, while also preventing fungal growth caused by stagnant, humid air. The fan 
+turns off automatically once environmental conditions return to acceptable levels.
+
+\paragraph{Reason for Selection}
+\begin{itemize}
+	\item Effective method for managing heat and humidity in enclosed environments
+	\item Simple to control using MOSFET or relay modules
+	\item Low cost and available in multiple sizes for various enclosure configurations
+	\item Supports automated environmental regulation without manual intervention
+\end{itemize}
+
+\paragraph{Role in the System}
+Regulates air circulation, temperature, and humidity to maintain a healthy environment for plant 
+growth.
+
+\subsubsection{MOSFET Switching Module}
+
+\paragraph{Specifications}
+\begin{itemize}
+	\item \textbf{Input Signal Voltage}: 3.3--5V (Raspberry Pi GPIO compatible)
+	\item \textbf{Load Voltage}: Up to 24V DC (module dependent)
+	\item \textbf{Maximum Load Current}: Typically 5--15A (module dependent)
+	\item \textbf{Switching Type}: N-channel MOSFET (e.g., IRF520 or similar)
+	\item \textbf{Protection}: Flyback diode for inductive load protection
+\end{itemize}
+
+\paragraph{Operating Principle}
+The MOSFET switching module allows the Raspberry Pi to activate high-power DC loads such as the water 
+pump and cooling fan. A 3.3V GPIO signal switches the MOSFET gate, enabling current to flow through 
+the connected actuator. When the signal is LOW, the MOSFET turns off, disconnecting the load. The 
+module includes a flyback diode to absorb voltage spikes generated by inductive loads such as motors, 
+protecting the control electronics from damage.
+
+\paragraph{Reason for Selection}
+\begin{itemize}
+	\item Allows safe control of 12V actuators using low-power 3.3V Raspberry Pi signals
+	\item Fast switching suitable for on/off control or PWM-based speed control
+	\item Built-in protection components reduce hardware failure risk
+	\item Compact, easy-to-integrate module requiring no additional circuitry
+\end{itemize}
+
+\paragraph{Role in the System}
+Acts as the interface between the Raspberry Pi's GPIO outputs and the high-power 12V DC actuators, 
+including the water pump and cooling fan.
+
+\subsubsection{Solid-State Relay Module (AG10178)}
+
+\paragraph{Specifications}
+\begin{itemize}
+\item \textbf{Input Signal Voltage}: 3.3--5V DC (Raspberry Pi GPIO compatible)
+\item \textbf{Load Voltage}: 24--380V AC
+\item \textbf{Maximum Load Current}: Typically up to 10A (module dependent, with heatsink recommended)
+\item \textbf{Switching Type}: Zero-crossing solid-state relay (triac-based)
+\item \textbf{Isolation}: Optical isolation between control and load circuits
+\item \textbf{Protection}: Built-in snubber circuit for voltage transient suppression
+\end{itemize}
+
+\paragraph{Operating Principle}
+The AG10178 solid-state relay (SSR) enables the Raspberry Pi to control high-voltage AC loads such as plant grow lights. A low-voltage 3.3V GPIO signal activates an internal optocoupler, which in turn triggers a triac to allow current flow through the AC load. The zero-crossing feature ensures that switching occurs when the AC waveform crosses zero voltage, reducing electrical noise and inrush current. When the input signal is LOW, the relay turns off, interrupting power to the load while maintaining electrical isolation between the control and high-voltage sides.
+
+\paragraph{Reason for Selection}
+\begin{itemize}
+\item Enables safe control of high-voltage AC grow lights using low-voltage GPIO signals
+\item Optical isolation enhances system safety and protects sensitive control electronics
+\item Silent operation with no mechanical wear, increasing reliability and lifespan
+\item Zero-cross switching minimizes electromagnetic interference (EMI) and power surges
+\end{itemize}
+
+\paragraph{Role in the System}
+Acts as the interface between the Raspberry Pi and AC-powered plant grow lights, allowing automated lighting control based on environmental conditions, schedules, or growth-stage requirements.
+
+\subsection{Vision Component}
+\subsubsection{Pi Camera Module V2}
+\paragraph{Specifications}
+\begin{itemize}
+	\item \textbf{Sensor}: Sony IMX219, 8-megapixel
+	\item \textbf{Still Image Resolution}: 3280 × 2464 pixels
+	\item \textbf{Video Modes}: 
+	1080p @ 30 fps, 
+	720p @ 60 fps, 
+	640×480 @ 90 fps
+	\item \textbf{Interface}: CSI (Camera Serial Interface) for Raspberry Pi
+	\item \textbf{Field of View}: 62.2° horizontal, 48.8° vertical
+	\item \textbf{Focus}: Fixed focus
+\end{itemize}
+
+\paragraph{Operating Principle}
+The Pi Camera Module V2 connects to the Raspberry Pi through the dedicated CSI interface, providing 
+a high-bandwidth and low-latency video stream directly to the processor. In this smart farm system, 
+the camera is used for computer vision tasks such as monitoring plant health, detecting growth 
+patterns, and identifying abnormalities including discoloration, wilting, or pest presence. Image 
+frames are captured either continuously or at scheduled intervals and processed using software 
+libraries such as OpenCV or lightweight machine learning models. The processed results may trigger 
+system actions such as sending alerts or adjusting the lighting environment.
+
+\paragraph{Reason for Selection}
+\begin{itemize}
+	\item Direct CSI connection enables faster image transfer than USB-based cameras
+	\item High-quality 8-megapixel Sony IMX219 sensor suitable for plant analysis
+	\item Fully supported by Raspberry Pi camera libraries and widely used in CV applications
+	\item Compact, lightweight design allows flexible mounting locations in the farming enclosure
+\end{itemize}
+
+\paragraph{Role in the System}
+Captures visual data for computer vision processing to monitor plant health, detect abnormalities, 
+and support automated plant growth analysis.
+
+\subsection {Power Supply Components}
+\subsubsection{WANPTEK 24V 10A Power Supply}
+
+\paragraph{Specifications}
+\begin{itemize}
+	\item \textbf{Output Voltage}: 24V DC
+	\item \textbf{Output Current}: 10A
+	\item \textbf{Maximum Power}: 240W
+	\item \textbf{Input Voltage Range}: AC 110--220V
+	\item \textbf{Regulation Type}: Switching Mode Power Supply (SMPS)
+	\item \textbf{Protection Features}: Overload protection, short-circuit protection, over-temperature shutdown
+\end{itemize}
+
+\paragraph{Operating Principle}
+The 24V 10A switching power supply converts AC mains voltage into a stable 24V DC output that powers the stepper motors and their respective TB6600 drivers. Because stepper motors draw high current during motion and torque peaks, the power supply must provide sufficient current overhead to avoid voltage drops. The SMPS architecture provides efficient conversion and built-in safety features that prevent electrical faults from reaching downstream components.
+
+\paragraph{Reason for Selection}
+\begin{itemize}
+	\item Provides adequate power for three stepper motors operating simultaneously
+	\item Ensures stable voltage under heavy mechanical load
+	\item Widely used in CNC and automation applications
+	\item Built-in protections improve system safety and reliability
+\end{itemize}
+
+\paragraph{Role in the System}
+Serves as the main power source for the stepper motor subsystem, supplying regulated 24V DC to all TB6600 stepper motor drivers.
+
+% ------------------------------------------------------------
+
+\subsubsection{LM2596 DC-DC Buck Converter (5A Industrial Grade)}
+
+\paragraph{Specifications}
+\begin{itemize}
+	\item \textbf{Input Voltage}: 4--40V
+	\item \textbf{Output Voltage}: 1.25--35V (adjustable)
+	\item \textbf{Maximum Output Current}: 5A (with heatsink)
+	\item \textbf{Conversion Type}: Step-down (buck) converter
+	\item \textbf{Efficiency}: Up to 92\%
+	\item \textbf{Protection Features}: Over-temperature protection, short-circuit protection, thermal shutdown
+\end{itemize}
+
+\paragraph{Operating Principle}
+The LM2596 buck converter steps down the 24V supply voltage to a stable 5V output required by the Raspberry Pi and low-power sensors. Its switching regulator design ensures high efficiency and low heat production, making it suitable for continuous operation. The industrial 5A version is used to handle transient current spikes caused by the Raspberry Pi’s camera module and wireless communication processes.
+
+\paragraph{Reason for Selection}
+\begin{itemize}
+	\item Efficiently converts 24V to 5V for the Raspberry Pi
+	\item High current headroom prevents undervoltage and system instability
+	\item Industrial-grade version provides better noise filtering and thermal stability
+	\item Compact, low-cost, and common in embedded and robotics systems
+\end{itemize}
+
+\paragraph{Role in the System}
+Supplies clean, stable 5V power to the Raspberry Pi and sensor modules, isolating low-voltage electronics from motor-related electrical noise.
+
+
+A dedicated DC-DC converter is used instead of powering the Raspberry Pi directly from the motor power supply to prevent noise-induced voltage fluctuations that could cause system crashes or data corruption. Since stepper motors and high-current drivers generate significant electrical noise and sudden current surges during operation, isolating the Raspberry Pi's power source ensures stable 5V regulation and protects sensitive digital components from interference originating in the motor subsystem.
+
+\subsection{System Architecture OverviewS}
+The overall system follows a hierarchical control structure. The Raspberry Pi 4 functions as the top-level controller, handling sensor data processing, computer vision, automated decision-making, and network communication. It communicates with the Arduino UNO via USB serial, delegating all real-time stepper motor control to the microcontroller. The Arduino UNO generates step and direction pulses through the CNC Shield v3, which routes those signals through the A4988 modules installed in its driver slots. The A4988 modules act as signal relays and enable pin managers, forwarding the pulses to the external TB6600 drivers, which then supply the high current required to physically drive the Nema 17 stepper motors on the X, Y, and Z axes of the robot arm.
+All sensors — including the BH1750, DHT22, float switch, and EC sensor — are connected directly to the Raspberry Pi and sampled continuously. Actuators such as the water pump and cooling fan are controlled through MOSFET switching modules connected to the Raspberry Pi's GPIO pins, while the LED grow lights are switched via a relay module. The Pi Camera Module V2 provides a real-time visual feed for the computer vision subsystem running on the Raspberry Pi.
+This architecture separates high-level intelligence from low-level hardware control, improving system stability, scalability, and maintainability.
+
+\subsection{Hardware Design}
+
+The hardware design of the Cartesian robot arm consists of a modular three-axis structure: the Y-axis base, the X-axis carriage, and the Z-axis vertical assembly. Each axis is constructed using a combination of aluminum profiles, linear guide rods, lead screws, stepper motors, and custom-fabricated support components. The system is designed to provide precise linear motion in all three directions while maintaining structural rigidity and stable load distribution. Dual NEMA 17 motors are used on the Y-axis to generate sufficient pushing force for moving the entire robot arm assembly, while the X-axis utilizes a single NEMA 17 motor for horizontal positioning of the Z-axis. The Z-axis employs a GA25-370 DC gear motor to provide higher torque required for lifting the gripper and payload. Custom mechanical parts were designed to ensure accurate alignment of bearings, motors, and lead screws, reducing vibration and improving motion smoothness. The following subsections present the detailed list of components used to construct each axis of the robot.
+
+% ----------------------------------------------------------
+\subsubsection{Y-Axis Base Components}
+
+The Y-axis serves as the primary horizontal movement of the robot, powered by dual stepper motors to increase pushing force and stability. The components used are:
+
+\begin{itemize}
+	\item 2 × NEMA 17 stepper motors
+	\item 2 × 5 mm × 8 mm shaft couplings
+	\item 2 × 8 mm smooth rods, 762 mm length
+	\item 2 × 8 mm lead screws (threaded rods), 762 mm length
+	\item 6 × 688 bearings
+	\item 2 × 20 × 20 × 150 mm aluminum profiles
+\end{itemize}
+
+These components form the foundation for generating linear motion and supporting the X-axis assembly.
+
+% ----------------------------------------------------------
+\subsubsection{Custom Y-Axis Structural Components}
+
+Additional structural parts were fabricated to support dual-motor installation and bearing alignment:
+
+\begin{itemize}
+	\item Y-axis motor mounting bar (for dual motor configuration)
+	\item Motor side plate
+	\item Motor end plate
+	\item 2 × L-brackets
+	\item Bearing housing
+\end{itemize}
+
+These parts ensure that both motors and bearings are aligned accurately to minimize vibration and increase load capacity.
+
+% ----------------------------------------------------------
+\subsubsection{X-Axis Components}
+
+The X-axis is responsible for lateral movement of the Z-axis and gripper. The following components were used:
+
+\begin{itemize}
+	\item 2 × 8 mm smooth rods, 773 mm length
+	\item 1 × 8 mm lead screw (threaded rod), 773 mm length
+	\item 1 × NEMA 17 stepper motor
+	\item 1 × 5 mm × 8 mm shaft coupling
+	\item 2 × 8 mm bearings
+	\item 1 × 688 bearing
+	\item 1 × 20 × 20 × 759 mm aluminum profile
+\end{itemize}
+
+The X-axis is designed to support loads up to approximately 1.6 kg, corresponding to the gripper and Z-axis assembly.
+
+% ----------------------------------------------------------
+\subsubsection{Custom X-Axis Structural Components}
+
+These components support accurate sliding motion and stable mounting:
+
+\begin{itemize}
+	\item 2 × sliding blocks
+	\item 4 × triangular support brackets
+	\item 2 × end supports
+\end{itemize}
+
+These components ensure the lead screw and guide rods maintain alignment under loading.
+
+% ----------------------------------------------------------
+\subsubsection{Z-Axis Components}
+
+The Z-axis provides vertical motion and carries the gripper module. It is actuated by a DC gear motor for improved lifting torque.
+
+\begin{itemize}
+	\item 1 × GA25-370 gear motor
+	\item 1 × 4 mm × 8 mm coupling
+	\item 2 × 8 mm smooth rods, 415 mm length
+	\item 1 × 8 mm lead screw, 415 mm length
+	\item 2 × 8 mm bearings
+	\item 1 × 688 bearing
+\end{itemize}
+
+% ----------------------------------------------------------
+\subsubsection{Custom Z-Axis Structural Components}
+
+These components form the main frame of the Z-axis:
+
+\begin{itemize}
+	\item Z-axis back plate
+	\item 4 × triangular support brackets
+	\item Z-axis top plate
+	\item Z-axis bottom plate
+	\item Z-axis bearing housing
+\end{itemize}
+
+These parts ensure structural rigidity and precise vertical motion.
+
+
+\subsection{Mechanical Performance Analysis}
+
+This section presents the engineering calculations for the Cartesian smart-farm robot arm system. Two major linear axes are evaluated:
+
+\begin{itemize}
+	\item \textbf{Y-Axis:} Dual NEMA17 motors driving a 762 mm M8 lead screw to move the full robot arm (3.7 kg).
+	\item \textbf{X-Axis:} Single NEMA17 motor driving a 773 mm M8 lead screw to move the Z-axis + gripper (1.6 kg).
+\end{itemize}
+
+The objective is to calculate load capacity, linear speed, and maximum theoretical performance of both axes.
+
+% ----------------------------------------------------------
+\subsection{Y-Axis Performance (Dual NEMA17 Motors)}
+
+\subsubsection{System Description}
+
+\begin{itemize}
+	\item Motors: 2 × NEMA17 (42BYGH40)
+	\item Rated holding torque: 45 N·cm per motor
+	\item Usable torque at A4988 driver (60\%):
+	\[
+	T_\text{usable} = 0.60 \times 45 = 27\ \text{N·cm/motor}
+	\]
+	\item Total usable torque:
+	\[
+	T_\text{total} = 54\ \text{N·cm} = 0.54\ \text{N·m}
+	\]
+	\item Lead screw: M8 × 1.25 mm, 762 mm length
+	\item Load mass: 3.7 kg
+\end{itemize}
+
+\subsubsection{Required Force}
+
+Horizontal movement force (friction):
+
+\[
+F = \mu m g
+\]
+
+Assuming linear rail friction: $\mu = 0.1$
+
+\[
+F = 0.1 \times 3.7 \times 9.81 = 3.63\ \text{N}
+\]
+
+\subsubsection{Motor Linear Force}
+
+Lead screw force:
+
+\[
+F = \frac{2\pi T}{p}
+\]
+
+\[
+T = 0.54\ \text{N·m}, \quad p = 1.25\ \text{mm} = 0.00125\ \text{m}
+\]
+
+\[
+F = \frac{2\pi (0.54)}{0.00125} = 2716\ \text{N}
+\]
+
+\subsubsection{Safety Factor}
+
+\[
+\text{Safety Factor} = \frac{2716}{3.63} = 748
+\]
+
+\textbf{The Y-axis easily handles the 3.7 kg load with a very large margin.}
+
+\subsubsection{Linear Speed}
+
+\[
+200\ \text{steps/rev}, \quad \text{microstepping} = 1/16 \Rightarrow 3200\ \text{steps/rev}
+\]
+
+Assume 900 rpm:
+
+\[
+v = p \times \text{rpm} = 1.25\ \text{mm} \times 900 = 1125\ \text{mm/min}
+\]
+
+\[
+v \approx 19\ \text{mm/s}
+\]
+
+\textbf{Y-Axis Summary:}
+
+\begin{itemize}
+	\item Max speed: $\sim$20 mm/s
+	\item Safe load: $> 20$ kg
+	\item Operational load: 3.7 kg
+\end{itemize}
+
+% ----------------------------------------------------------
+\subsection{X-Axis Performance (Single NEMA17 Motor)}
+
+\subsubsection{System Description}
+
+\begin{itemize}
+	\item Motor: 1 × NEMA17 (42BYGH40)
+	\item Usable torque:
+	\[
+	T = 27\ \text{N·cm} = 0.27\ \text{N·m}
+	\]
+	\item Lead screw: M8 × 1.25 mm, 773 mm
+	\item Load: 1.6 kg
+\end{itemize}
+
+\subsubsection{Required Force}
+
+\[
+F = 0.1 \times 1.6 \times 9.81 = 1.57\ \text{N}
+\]
+
+\subsubsection{Linear Force Output}
+
+\[
+F = \frac{2\pi (0.27)}{0.00125} = 1358\ \text{N}
+\]
+
+Safety margin:
+
+\[
+\text{Safety Factor} = \frac{1358}{1.57} = 865
+\]
+
+\textbf{X-axis can easily move the 1.6 kg load.}
+
+\subsubsection{Linear Speed}
+
+Single motor can run faster (less load):
+
+\[
+v = 1.25 \times 1200 = 1500\ \text{mm/min}
+\]
+
+\[
+v = 25\ \text{mm/s}
+\]
+
+\textbf{X-Axis Summary:}
+
+\begin{itemize}
+	\item Max speed: $\sim$25 mm/s
+	\item Safe load: 1.6 kg
+	\item Theoretical max load: $>$15–20 kg
+\end{itemize}
+
+% ----------------------------------------------------------
+\clearpage
+\subsection{Final Performance Summary}
+
+\begin{table}[h!]
+	\centering
+	\resizebox{0.95\textwidth}{!}{%
+		\begin{tabular}{lccccccc}
+			\hline
+			\textbf{Axis} & \textbf{Motors} & \textbf{Lead Screw} & \textbf{Load (kg)} &
+			\textbf{Available (N)} & \textbf{Required (N)} &
+			\textbf{Safety} & \textbf{Speed (mm/s)} \\
+			\hline
+			Y-Axis & 2 × NEMA17 & M8 (762 mm) & 3.7 & 2716 & 3.63 & 748× & 19 \\
+			X-Axis & 1 × NEMA17 & M8 (773 mm) & 1.6 & 1358 & 1.57 & 865× & 25 \\
+			\hline
+	\end{tabular}}
+\end{table}
+
+\subsection{Conclusion}
+
+Both axes demonstrate extremely high load-handling capability:
+
+\begin{itemize}
+	\item The dual-motor Y-axis offers exceptional torque for the full robot arm.
+	\item The single-motor X-axis provides more than enough force for the Z-axis and gripper.
+\end{itemize}
+
+The M8 lead screw enables high precision, making the design well-suited for smart farming automation.
+
+\subsection{Theoretical Positioning Resolution and Accuracy}
+
+The theoretical positioning resolution of the Cartesian robot arm is determined by three 
+parameters: the lead screw pitch, the number of motor steps per revolution, and the 
+microstepping setting of the motor driver. For the X-axis and Y-axis, the system employs 
+the Nema 17 42BYGH40 stepper motor with a step angle of 1.8 degrees, producing 200 full 
+steps per revolution. The lead screw used on both axes is an M8 threaded rod with a pitch 
+of 1.25 mm per revolution. The TB6600 stepper motor driver is configured at a microstepping 
+setting of 1/16, which subdivides each full step into 16 smaller increments to improve 
+motion smoothness and resolution.
+
+The theoretical positioning resolution per step is calculated using the following formula:
+
+\begin{equation}
+	\text{Resolution} = \frac{\text{Pitch}}{\text{Steps per Revolution} \times \text{Microstepping}}
+	\label{eq:resolution}
+\end{equation}
+
+\begin{equation}
+	\text{Resolution} = \frac{1.25 \text{ mm}}{200 \times 16} = \frac{1.25}{3200} 
+	\approx 0.00039 \text{ mm/step} \approx 0.39 \text{ } \mu\text{m/step}
+	\label{eq:resolution_calc}
+\end{equation}
+
+This result indicates that the system is theoretically capable of producing incremental 
+movements as small as 0.39 micrometers per step, which represents a high degree of 
+positional granularity suitable for precision agricultural handling tasks. 
+Table~\ref{tab:microstepping} summarizes the theoretical resolution at each available 
+microstepping setting of the TB6600 driver.
+
+\begin{table}[h]
+	\centering
+	\caption{Theoretical Positioning Resolution at Each Microstepping Setting}
+	\label{tab:microstepping}
+	\begin{tabular}{lcc}
+		\hline
+		\textbf{Microstepping Setting} & \textbf{Effective Steps/Rev} & 
+		\textbf{Resolution per Step ($\mu$m)} \\
+		\hline
+		1/1 (Full Step)   & 200   & 6,250 \\
+		1/2               & 400   & 3,130 \\
+		1/4               & 800   & 1,560 \\
+		1/8               & 1,600 & 780   \\
+		1/16 (Selected)   & 3,200 & 390   \\
+		1/32              & 6,400 & 195   \\
+		\hline
+	\end{tabular}
+\end{table}
+
+While the theoretical resolution provides a useful benchmark for system design, practical 
+positioning accuracy is subject to several mechanical and electrical factors that introduce 
+real-world deviations. The primary sources of positional error identified in this system 
+are summarized in Table~\ref{tab:error_sources}.
+
+\begin{table}[h]
+	\centering
+	\caption{Sources of Practical Positioning Error}
+	\label{tab:error_sources}
+	\begin{tabular}{lll}
+		\hline
+		\textbf{Error Source} & \textbf{Estimated Error Range} & \textbf{Remarks} \\
+		\hline
+		M8 Lead Screw Backlash          & 0.05 -- 0.20 mm          
+		& Primary source of error on direction reversal \\
+		Lead Screw Straightness         & 0.01 -- 0.05 mm/100 mm   
+		& Dependent on rod material and quality \\
+		Stepper Motor Step Angle        & $\pm$5\% per step         
+		& Manufacturer specification for Nema 17 \\
+		Structural Compliance           & 0.01 -- 0.10 mm          
+		& Dependent on aluminum profile rigidity \\
+		\hline
+		\textbf{Estimated Practical Accuracy} & \textbf{$\pm$0.1 -- 0.5 mm}  
+		& Combined effect under normal operating conditions \\
+		\hline
+	\end{tabular}
+\end{table}
+
+Taking all mechanical tolerances into account, the estimated practical positioning accuracy 
+of the X-axis and Y-axis is $\pm$0.1 to $\pm$0.5~mm under normal operating conditions. 
+This level of accuracy is considered sufficient for the intended application of this system, 
+which involves repositioning plant pots within the smart farming enclosure rather than 
+performing precision machining or micron-level assembly tasks. The dominant source of error 
+is lead screw backlash, which can be partially mitigated in software by implementing a 
+consistent unidirectional approach strategy, where the system always approaches a target 
+position from the same direction to eliminate the effect of backlash on final positioning.
+
+It should be noted that the Z-axis of this system employs a GA25-370 DC gear motor rather 
+than a stepper motor. As a continuous DC motor without inherent step-based positioning, 
+the Z-axis does not follow the same resolution calculation method. Positional control on 
+the Z-axis is instead managed through timed motor actuation combined with mechanical limit 
+switches to define home and end positions, and its accuracy is therefore dependent on motor 
+speed consistency and switch placement precision rather than microstepping resolution.
+
+\section{Reference}
+@inproceedings{ryu2015connected,
+	author    = {Ryu, Minwoo and Yun, Jaeseok and Miao, Tiantian and 
+		Ahn, Il-Yeop and Choi, Sung Chan and Kim, Jaeho},
+	title     = {Design and Implementation of a Connected Farm for 
+		Smart Farming System},
+	booktitle = {2015 IEEE SENSORS},
+	year      = {2015},
+	pages     = {1--4},
+	publisher = {IEEE},
+	doi       = {10.1109/ICSENS.2015.7370624}
+}
+
+@article{rajaram2018smart,
+	author    = {Rajaram, P. and others},
+	title     = {Smart Farming System Using Sensors for Agricultural 
+		Task Automation},
+	journal   = {International Journal of Engineering and Technology},
+	year      = {2018},
+	note      = {Verify full metadata from original source}
+}
+
+@article{dhanaraju2022smart,
+	author    = {Dhanaraju, Muthumanickam and Chenniappan, Palanisamy and 
+		Ramalingam, Kumaraperumal and Pazhanivelan, Sellaperumal and 
+		Kaliaperumal, Ragunath},
+	title     = {Smart Farming: {Internet of Things} ({IoT})-Based 
+		Sustainable Agriculture},
+	journal   = {Agriculture},
+	volume    = {12},
+	number    = {10},
+	pages     = {1745},
+	year      = {2022},
+	publisher = {MDPI},
+	doi       = {10.3390/agriculture12101745}
+}
+
+@article{assimakopoulos2024smart,
+	author    = {Assimakopoulos, Fotis and Vassilakis, Costas and 
+		Margaris, Dionisis and Kotis, Konstantinos and 
+		Spiliotopoulos, Dimitris},
+	title     = {The Implementation of ``Smart'' Technologies in the 
+		Agricultural Sector: {A} Review},
+	journal   = {Information},
+	volume    = {15},
+	number    = {8},
+	pages     = {466},
+	year      = {2024},
+	publisher = {MDPI},
+	doi       = {10.3390/info15080466}
+}
