@@ -1,0 +1,227 @@
+% $ biblatex auxiliary file $
+% $ biblatex bbl format version 3.3 $
+% Do not modify the above lines!
+%
+% This is an auxiliary file used by the 'biblatex' package.
+% This file may safely be deleted. It will be recreated by
+% biber as required.
+%
+\begingroup
+\makeatletter
+\@ifundefined{ver@biblatex.sty}
+  {\@latex@error
+     {Missing 'biblatex' package}
+     {The bibliography requires the 'biblatex' package.}
+      \aftergroup\endinput}
+  {}
+\endgroup
+
+
+\refsection{0}
+  \datalist[entry]{none/global//global/global/global}
+    \entry{ryu2015}{inproceedings}{}{}
+      \name{author}{6}{}{%
+        {{un=0,uniquepart=base,hash=42037d421db1db222592e4349507debc}{%
+           family={Ryu},
+           familyi={R\bibinitperiod},
+           given={Minwoo},
+           giveni={M\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=838f18cb656615acf5e5eaec2a117b32}{%
+           family={Yun},
+           familyi={Y\bibinitperiod},
+           given={Jaeseok},
+           giveni={J\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=1f1135a3261974ecfede951dc024cafe}{%
+           family={Miao},
+           familyi={M\bibinitperiod},
+           given={Tiantian},
+           giveni={T\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=2f38aef9e822b0a559c5c5f5be8857af}{%
+           family={Ahn},
+           familyi={A\bibinitperiod},
+           given={Il-Yeop},
+           giveni={I\bibinithyphendelim Y\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=fc32149fd48816313a5a46d71d1f9c30}{%
+           family={Choi},
+           familyi={C\bibinitperiod},
+           given={Sung-Chan},
+           giveni={S\bibinithyphendelim C\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=05256499e056fde9e927ab0444eaf3e8}{%
+           family={Kim},
+           familyi={K\bibinitperiod},
+           given={Jaeho},
+           giveni={J\bibinitperiod},
+           givenun=0}}%
+      }
+      \list{publisher}{1}{%
+        {IEEE}%
+      }
+      \strng{namehash}{9a805061e1d98dca7d2d0a7009d08dfa}
+      \strng{fullhash}{9c990e072e4685ff938f644dd420eab4}
+      \strng{fullhashraw}{9c990e072e4685ff938f644dd420eab4}
+      \strng{bibnamehash}{9c990e072e4685ff938f644dd420eab4}
+      \strng{authorbibnamehash}{9c990e072e4685ff938f644dd420eab4}
+      \strng{authornamehash}{9a805061e1d98dca7d2d0a7009d08dfa}
+      \strng{authorfullhash}{9c990e072e4685ff938f644dd420eab4}
+      \strng{authorfullhashraw}{9c990e072e4685ff938f644dd420eab4}
+      \field{sortinit}{5}
+      \field{sortinithash}{20e9b4b0b173788c5dace24730f47d8c}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{booktitle}{2015 IEEE SENSORS}
+      \field{title}{Design and Implementation of a Connected Farm for Smart Farming System}
+      \field{year}{2015}
+      \field{pages}{1\bibrangedash 4}
+      \range{pages}{4}
+      \verb{doi}
+      \verb 10.1109/ICSENS.2015.7370624
+      \endverb
+    \endentry
+    \entry{rajaram2018}{article}{}{}
+      \true{moreauthor}
+      \true{morelabelname}
+      \name{author}{1}{}{%
+        {{un=0,uniquepart=base,hash=c33bdf4fec02126d98510dfeb4b1b597}{%
+           family={Rajaram},
+           familyi={R\bibinitperiod},
+           given={P.},
+           giveni={P\bibinitperiod},
+           givenun=0}}%
+      }
+      \strng{namehash}{8f144e45c971231d2a7f88d3d917759e}
+      \strng{fullhash}{8f144e45c971231d2a7f88d3d917759e}
+      \strng{fullhashraw}{8f144e45c971231d2a7f88d3d917759e}
+      \strng{bibnamehash}{8f144e45c971231d2a7f88d3d917759e}
+      \strng{authorbibnamehash}{8f144e45c971231d2a7f88d3d917759e}
+      \strng{authornamehash}{8f144e45c971231d2a7f88d3d917759e}
+      \strng{authorfullhash}{8f144e45c971231d2a7f88d3d917759e}
+      \strng{authorfullhashraw}{8f144e45c971231d2a7f88d3d917759e}
+      \field{sortinit}{6}
+      \field{sortinithash}{b33bc299efb3c36abec520a4c896a66d}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{International Journal of Engineering \& Technology}
+      \field{title}{Smart Farming System Using Sensors for Agricultural Task Automation}
+      \field{year}{2018}
+    \endentry
+    \entry{dhanaraju2022}{article}{}{}
+      \name{author}{5}{}{%
+        {{un=0,uniquepart=base,hash=8df29b7e23ca9221135ff7c37195b27c}{%
+           family={Dhanaraju},
+           familyi={D\bibinitperiod},
+           given={Muthumanickam},
+           giveni={M\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=b455b97df424dc9cf2c3b275d64ccfe2}{%
+           family={Chenniappan},
+           familyi={C\bibinitperiod},
+           given={Ponnusamy},
+           giveni={P\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=58e26c84b351fa5591945738e4e5e5e6}{%
+           family={Ramalingam},
+           familyi={R\bibinitperiod},
+           given={Kumaraperumal},
+           giveni={K\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=f15b499e38a24dfede48bc894d9373d0}{%
+           family={Pazhanivelan},
+           familyi={P\bibinitperiod},
+           given={Sellaperumal},
+           giveni={S\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=5fd26f9faa61825fa9565b43642cd195}{%
+           family={Kaliaperumal},
+           familyi={K\bibinitperiod},
+           given={Ragunath},
+           giveni={R\bibinitperiod},
+           givenun=0}}%
+      }
+      \strng{namehash}{e4187f7ba8d886dd5e5b6b69c9e0079a}
+      \strng{fullhash}{47e8fec64d591e6acedce0603c26b311}
+      \strng{fullhashraw}{47e8fec64d591e6acedce0603c26b311}
+      \strng{bibnamehash}{47e8fec64d591e6acedce0603c26b311}
+      \strng{authorbibnamehash}{47e8fec64d591e6acedce0603c26b311}
+      \strng{authornamehash}{e4187f7ba8d886dd5e5b6b69c9e0079a}
+      \strng{authorfullhash}{47e8fec64d591e6acedce0603c26b311}
+      \strng{authorfullhashraw}{47e8fec64d591e6acedce0603c26b311}
+      \field{sortinit}{7}
+      \field{sortinithash}{108d0be1b1bee9773a1173443802c0a3}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Agriculture}
+      \field{number}{10}
+      \field{title}{Smart Farming: {Internet of Things} ({IoT})-Based Sustainable Agriculture}
+      \field{volume}{12}
+      \field{year}{2022}
+      \field{pages}{1745}
+      \range{pages}{1}
+      \verb{doi}
+      \verb 10.3390/agriculture12101745
+      \endverb
+    \endentry
+    \entry{assimakopoulos2024}{article}{}{}
+      \name{author}{5}{}{%
+        {{un=0,uniquepart=base,hash=10cde699c7cea7617c0010205bc8b356}{%
+           family={Assimakopoulos},
+           familyi={A\bibinitperiod},
+           given={Fotis},
+           giveni={F\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=1271e078f3c7ae26c1d792d779185fd8}{%
+           family={Vassilakis},
+           familyi={V\bibinitperiod},
+           given={Costas},
+           giveni={C\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=442b5d186362a5e8395193e63540a38b}{%
+           family={Margaris},
+           familyi={M\bibinitperiod},
+           given={Dionisis},
+           giveni={D\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=91559aef5b6834ccf0b9a5050571723e}{%
+           family={Kotis},
+           familyi={K\bibinitperiod},
+           given={Konstantinos},
+           giveni={K\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=8acc6975b82d09bd13a116cbc942db02}{%
+           family={Spiliotopoulos},
+           familyi={S\bibinitperiod},
+           given={Dimitris},
+           giveni={D\bibinitperiod},
+           givenun=0}}%
+      }
+      \strng{namehash}{50ef051d37c12e4a3b7d9f36d495db48}
+      \strng{fullhash}{48edbb08f63e6fa4b9830f57c3036033}
+      \strng{fullhashraw}{48edbb08f63e6fa4b9830f57c3036033}
+      \strng{bibnamehash}{48edbb08f63e6fa4b9830f57c3036033}
+      \strng{authorbibnamehash}{48edbb08f63e6fa4b9830f57c3036033}
+      \strng{authornamehash}{50ef051d37c12e4a3b7d9f36d495db48}
+      \strng{authorfullhash}{48edbb08f63e6fa4b9830f57c3036033}
+      \strng{authorfullhashraw}{48edbb08f63e6fa4b9830f57c3036033}
+      \field{sortinit}{8}
+      \field{sortinithash}{a231b008ebf0ecbe0b4d96dcc159445f}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Information}
+      \field{number}{8}
+      \field{title}{The Implementation of ``Smart'' Technologies in the Agricultural Sector: {A} Review}
+      \field{volume}{15}
+      \field{year}{2024}
+      \field{pages}{466}
+      \range{pages}{1}
+      \verb{doi}
+      \verb 10.3390/info15080466
+      \endverb
+    \endentry
+  \enddatalist
+\endrefsection
+\endinput
+

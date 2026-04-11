@@ -1,0 +1,43 @@
+\vspace {-.5\baselineskip }\noindent \makebox [\textwidth ][r]{\bfseries Page}\par \vspace {.5\baselineskip }
+\contentsline {chapter}{ABSTRACT}{ii}{section*.1}%
+\contentsline {chapter}{ACKNOWLEDGEMENT}{iii}{chapter*.2}%
+\contentsline {chapter}{TABLE OF CONTENTS}{v}{section*.3}%
+\contentsline {chapter}{LIST OF TABLES}{vii}{chapter*.4}%
+\contentsline {chapter}{LIST OF FIGURES}{viii}{chapter*.5}%
+\contentsline {chapter}{\numberline {1}INTRODUCTION}{1}{chapter.6}%
+\contentsline {section}{\numberline {1.1}Background}{1}{section.7}%
+\contentsline {section}{\numberline {1.2}Problem Statement}{2}{section.8}%
+\contentsline {section}{\numberline {1.3}Objectives}{2}{section.9}%
+\contentsline {section}{\numberline {1.4}Hypothesis}{3}{section.10}%
+\contentsline {section}{\numberline {1.5}Scope}{4}{section.11}%
+\contentsline {chapter}{\numberline {2}LITERATURE REVIEW}{5}{chapter.12}%
+\contentsline {section}{\numberline {2.1}Theoretical background course mapping}{5}{section.13}%
+\contentsline {section}{\numberline {2.2}Research}{5}{section.15}%
+\contentsline {subsection}{\numberline {2.2.1}Design and Implementation of Smart Farming~\blx@tocontentsinit {0}\cite {ryu2015}}{5}{subsection.16}%
+\contentsline {subsection}{\numberline {2.2.2}Smart Farming System Automation Using Sensors~\blx@tocontentsinit {0}\cite {rajaram2018}}{6}{subsection.17}%
+\contentsline {subsection}{\numberline {2.2.3}End Effectors in Agriculture Robotic Harvesting System~\blx@tocontentsinit {0}\cite {dhanaraju2022}}{6}{subsection.18}%
+\contentsline {subsection}{\numberline {2.2.4}AI for Disease Detection~\blx@tocontentsinit {0}\cite {assimakopoulos2024}}{7}{subsection.19}%
+\contentsline {section}{\numberline {2.3}Research Gap}{7}{section.20}%
+\contentsline {section}{\numberline {2.4}Summary of Literature Review}{8}{section.21}%
+\contentsline {chapter}{\numberline {3}METHODOLOGY / SYSTEM DESIGN}{10}{chapter.22}%
+\contentsline {section}{\numberline {3.1}System Overview}{10}{section.23}%
+\contentsline {subsection}{\numberline {3.1.1}System Design Principles}{10}{subsection.24}%
+\contentsline {subsection}{\numberline {3.1.2}System Architecture}{11}{subsection.25}%
+\contentsline {subsection}{\numberline {3.1.3}Control Policy and System Constraints}{11}{subsection.27}%
+\contentsline {subsection}{\numberline {3.1.4}Fuzzy Logic Control System}{12}{subsection.32}%
+\contentsline {subsection}{\numberline {3.1.5}Adaptive and Safety Control Mechanisms}{13}{subsection.34}%
+\contentsline {subsection}{\numberline {3.1.6}Fault Tolerance and Recovery Objectives}{13}{subsection.36}%
+\contentsline {subsection}{\numberline {3.1.7}Data Flow and Control Sequence}{13}{subsection.39}%
+\contentsline {subsection}{\numberline {3.1.8}Computer Vision Module (Scoped Design)}{14}{subsection.47}%
+\contentsline {section}{\numberline {3.2}Hardware Design}{15}{section.48}%
+\contentsline {subsection}{\numberline {3.2.1}Control System}{15}{subsection.50}%
+\contentsline {subsection}{\numberline {3.2.2}Sensor System}{15}{subsection.51}%
+\contentsline {subsection}{\numberline {3.2.3}Actuation System}{16}{subsection.52}%
+\contentsline {subsection}{\numberline {3.2.4}Vision System}{16}{subsection.53}%
+\contentsline {subsection}{\numberline {3.2.5}Robotic Manipulation System}{17}{subsection.54}%
+\contentsline {subsection}{\numberline {3.2.6}Motor and Drive System}{17}{subsection.55}%
+\contentsline {subsection}{\numberline {3.2.7}Power Supply System}{17}{subsection.56}%
+\contentsline {subsection}{\numberline {3.2.8}Safety and Protection System}{17}{subsection.57}%
+\contentsline {subsection}{\numberline {3.2.9}Communication System}{17}{subsection.58}%
+\contentsline {chapter}{BIBLIOGRAPHY}{19}{subsection.58}%
+\contentsline {chapter}{AUTHOR BIOGRAPHY}{21}{appendix*.60}%

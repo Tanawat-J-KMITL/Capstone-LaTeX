@@ -24,7 +24,7 @@
     \vfill
     \vfill
     {\fontsize{18pt}{18pt}\bfseries
-    A THESIS SUBMITTED IN PARTIAL FULFILLMENT \\ OF THE REQUIREMENT FOR THE DEGREE OF \\ BACHELOR OF ENGINEERING IN ROBOTICS AND AI ENGINEERING \\ SCHOOL OF ENGINEERING \\ KING MONGKUT'S INSTITUTE OF TECHNOLOGY LADKRABANG \\ 2026 \\ KMITL-2026-EN-X-XXX-XXX}
+    A THESIS SUBMITTED IN PARTIAL FULFILLMENT \\ OF THE REQUIREMENT FOR THE DEGREE OF \\ BACHELOR OF ENGINEERING IN ROBOTICS AND AI ENGINEERING \\ SCHOOL OF ENGINEERING \\ KING MONGKUT'S INSTITUTE OF TECHNOLOGY LADKRABANG \\ 2026}
 \end{titlepage}
 
 % Copyright Page
@@ -52,14 +52,16 @@
 \newpage
 
 \addtocontents{toc}{\protect\vspace{-.5\baselineskip}%
-    \protect\noindent\makebox[\textwidth][r]{\bfseries Page}\par\protect\vspace{.5\baselineskip}}
-\addcontentsline{toc}{chapter}{\thesistitlecaps}
+\protect\noindent\makebox[\textwidth][r]{\bfseries Page}\par\protect\vspace{.5\baselineskip}}
+\phantomsection
+\addcontentsline{toc}{chapter}{ABSTRACT}
 \input{chapters/abstract}
 
 % Acknowledgement is contained in its own chapter file
 \input{chapters/acknowledgement}
 \cleardoublepage
 
+\phantomsection
 \tableofcontents
 \addcontentsline{toc}{chapter}{TABLE OF CONTENTS}
 \clearpage
@@ -85,11 +87,8 @@
 \input{chapters/ch1_introduction}
 \input{chapters/ch2_related_theories}
 \input{chapters/ch3_design_construction}
-\input{chapters/ch4_results}
-\input{chapters/ch5_conclusion}
-
-% Example citation to avoid bibliography error
-\cite{zhang2023design}
+% \input{chapters/ch4_results}
+% \input{chapters/ch5_conclusion}
 
 % Bibliography
 \cleardoublepage
